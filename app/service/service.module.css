@@ -49,6 +49,13 @@
   color: #6b7280;
 }
 
+/* 찾기 결과: 초기화 버튼 다음에 건수를 적는다 */
+.searchResult {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .toolbar {
   display: flex;
   align-items: center;

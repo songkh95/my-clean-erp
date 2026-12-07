@@ -528,49 +528,92 @@ export default function ClientForm({ isOpen, onClose, onSuccess, editData }: Pro
             ) : (
               <>
             <InputField
-              label="창고 기계 검색"
+              label={`창고 기계 검색 (${filteredWarehouse.length}대)`}
               value={machineSearch}
               onChange={(e) => setMachineSearch(e.target.value)}
               placeholder="모델명, S/N, 브랜드…"
             />
 
-            <div style={{
-              maxHeight: 180, overflowY: 'auto', border: '1px solid #e5e5e5',
-              borderRadius: 6, background: '#fff', marginBottom: 10,
-            }}>
+            <div
+              style={{
+                height: 220,
+                minHeight: 110,
+                maxHeight: 460,
+                resize: 'vertical',
+                overflow: 'auto',
+                border: '1px solid #e5e5e5',
+                borderRadius: 6,
+                background: '#fff',
+                marginBottom: 10,
+                padding: filteredWarehouse.length === 0 ? 0 : 8,
+              }}
+            >
               {filteredWarehouse.length === 0 ? (
                 <div style={{ padding: 14, fontSize: '0.85rem', color: '#888', textAlign: 'center' }}>
                   창고에 연결 가능한 기기가 없습니다. 신규 기기를 추가하세요.
                 </div>
               ) : (
-                filteredWarehouse.map((m) => {
-                  const checked = selectedWarehouseIds.includes(m.id)
-                  return (
-                    <label
-                      key={m.id}
-                      style={{
-                        display: 'flex', alignItems: 'flex-start', gap: 10,
-                        padding: '8px 12px', borderBottom: '1px solid #f0f0f0',
-                        cursor: 'pointer', background: checked ? 'rgba(0,112,243,0.06)' : '#fff',
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleWarehouse(m.id)}
-                        style={{ marginTop: 3 }}
-                      />
-                      <span style={{ flex: 1, fontSize: '0.85rem' }}>
-                        <strong>{m.model_name}</strong>
-                        <span style={{ color: '#888' }}> · {m.serial_number}</span>
-                        <div style={{ fontSize: '0.75rem', color: '#666', marginTop: 2 }}>
-                          {[m.type, m.category, m.brand].filter(Boolean).join(' / ')}
-                          {m.plan_basic_fee != null ? ` · 기본료 ${m.plan_basic_fee.toLocaleString()}원` : ''}
-                        </div>
-                      </span>
-                    </label>
-                  )
-                })
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                    gap: 8,
+                  }}
+                >
+                  {filteredWarehouse.map((m) => {
+                    const checked = selectedWarehouseIds.includes(m.id)
+                    return (
+                      <label
+                        key={m.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 8,
+                          padding: '8px 10px',
+                          border: checked ? '1px solid #0070f3' : '1px solid #ececec',
+                          borderRadius: 6,
+                          cursor: 'pointer',
+                          background: checked ? 'rgba(0,112,243,0.06)' : '#fff',
+                          minWidth: 0,
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleWarehouse(m.id)}
+                          style={{ marginTop: 3, flexShrink: 0 }}
+                        />
+                        <span style={{ flex: 1, fontSize: '0.85rem', minWidth: 0 }}>
+                          <span
+                            style={{
+                              display: 'block',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            <strong>{m.model_name}</strong>
+                            <span style={{ color: '#888' }}> · {m.serial_number}</span>
+                          </span>
+                          <span
+                            style={{
+                              display: 'block',
+                              fontSize: '0.75rem',
+                              color: '#666',
+                              marginTop: 2,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {[m.type, m.category, m.brand].filter(Boolean).join(' / ')}
+                            {m.plan_basic_fee != null ? ` · 기본료 ${m.plan_basic_fee.toLocaleString()}원` : ''}
+                          </span>
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
               )}
             </div>
               </>

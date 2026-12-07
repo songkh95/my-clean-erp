@@ -253,6 +253,14 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
   /** 같은 달에 두 번째 방문을 바로 입력하려고 추가한 빈 줄들 */
   const [extraRows, setExtraRows] = useState<ServiceLog[]>([])
+  /**
+   * 교체/배송 팝업을 열면서 먼저 저장한 줄의 「원래 자리」.
+   * 저장이 끝나 목록을 다시 불러와도 그 줄이 위로 튀어 오르지 않게 붙잡아 둔다.
+   * 「저장」을 누르면 비워져 평소 정렬(최신 날짜가 위)로 자리를 잡는다.
+   */
+  const [heldOrder, setHeldOrder] = useState<
+    Record<string, { date: string; status: string; asExtra: boolean }>
+  >({})
   const [orgLabel, setOrgLabel] = useState('')
   const [myUserId, setMyUserId] = useState<string | null>(null)
   const [schemaWarning, setSchemaWarning] = useState<string | null>(null)
@@ -303,6 +311,7 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
       setLogs(data)
       if (opts?.clearPending !== false) {
         setPending({})
+        setHeldOrder({})
       }
       setLoading(false)
       return { success: true as const, data }
@@ -352,16 +361,19 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
   const displayLogs = useMemo(() => {
     return [...logs, ...extraRows].map((log) => {
       const patch = pending[log.id]
-      if (!patch) return log
-      const next = { ...log, ...patch } as ServiceLog
+      const held = heldOrder[log.id]
+      if (!patch && !held) return log
+      const next = { ...log, ...(patch || {}) } as ServiceLog
       // 자리(정렬·기간)는 저장된 값 기준으로 유지한다
-      ;(next as any).sort_visit_date = (log as any).sort_visit_date ?? log.visit_date ?? ''
-      ;(next as any).sort_status = (log as any).sort_status ?? log.status ?? ''
-      if ('manager_id' in patch) {
+      ;(next as any).sort_visit_date =
+        held ? held.date : (log as any).sort_visit_date ?? log.visit_date ?? ''
+      ;(next as any).sort_status =
+        held ? held.status : (log as any).sort_status ?? log.status ?? ''
+      if (patch && 'manager_id' in patch) {
         const emp = employees.find((e) => e.id === patch.manager_id)
         next.manager = { name: emp?.name || '' }
       }
-      if ('inventory_id' in patch) {
+      if (patch && 'inventory_id' in patch) {
         const cid = log.client_id || ''
         const opts = (cid ? machineCache.current[cid] || machineOptions[cid] : null) || []
         const opt = opts.find((o: { value: string; label: string }) => o.value === patch.inventory_id)
@@ -385,7 +397,7 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
       }
       return next
     })
-  }, [logs, extraRows, pending, employees, machineOptions])
+  }, [logs, extraRows, pending, heldOrder, employees, machineOptions])
 
   const periodRange = useMemo(
     () => getPeriodRange(periodPreset, periodYear, periodMonth, customFrom, customTo),
@@ -455,12 +467,23 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
         if (!dateB) return -1
         return dateB.localeCompare(dateA)
       }
+      const byCreated = String(b.created_at || '').localeCompare(String(a.created_at || ''))
+      if (byCreated !== 0) return byCreated
       const modelA = a.inventory?.model_name || ''
       const modelB = b.inventory?.model_name || ''
       return modelA.localeCompare(modelB, 'ko')
     })
     return list
   }, [filteredLogs, clientSort])
+
+  /**
+   * 「+」로 만든 줄은 교체/배송 때문에 먼저 저장되더라도 「저장」을 누르기 전까지는
+   * 대표 줄 밑에 그대로 둔다. 안 그러면 날짜가 같아 새 줄이 대표가 되면서 위로 올라간다.
+   */
+  const isHeldExtra = useCallback(
+    (id: string) => Boolean(heldOrder[id]?.asExtra),
+    [heldOrder]
+  )
 
   /** 기계(또는 거래처)당 대표 1행 + 펼침 시 과거 방문 */
   const rowGroups = useMemo(() => {
@@ -477,17 +500,22 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
 
     return order.map((key) => {
       const items = buckets.get(key) || []
-      const extras = items.filter((l) => isExtraRowId(l.id))
+      const extras = items.filter((l) => isExtraRowId(l.id) || isHeldExtra(l.id))
       const dummies = items.filter((l) => isDummyId(l.id) && !isExtraRowId(l.id))
       const reals = items
-        .filter((l) => !isDummyId(l.id))
-        .sort((a, b) => orderDateOf(b).localeCompare(orderDateOf(a)))
+        .filter((l) => !isDummyId(l.id) && !isHeldExtra(l.id))
+        .sort((a, b) => {
+          const byDate = orderDateOf(b).localeCompare(orderDateOf(a))
+          if (byDate !== 0) return byDate
+          // 같은 날 방문이 여러 건이면 나중에 적은 것이 위
+          return String(b.created_at || '').localeCompare(String(a.created_at || ''))
+        })
       // 방문 기록이 있으면 최신 방문이 대표, 없으면 미방문
       const primary = reals[0] || dummies[0] || extras[0] || items[0]
       const history = reals.filter((l) => l.id !== primary.id)
       return { key, primary, history, extras: extras.filter((l) => l.id !== primary.id) }
     })
-  }, [sortedLogs])
+  }, [sortedLogs, isHeldExtra])
 
   const statsMonthPrefix = useMemo(() => {
     if (periodPreset === 'month') {
@@ -753,6 +781,8 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
           return next
         })
         setExtraRows((prev) => prev.filter((r) => !savedIds.includes(r.id)))
+        // 저장했으니 붙잡아 둔 자리를 풀고 평소 정렬(최신 날짜가 위)로 돌려놓는다
+        setHeldOrder({})
         await fetchLogs({ clearPending: false })
       }
 
@@ -857,6 +887,11 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
     setSaving(true)
     try {
       // 표에 입력한 증상·조치 등을 같은 일지에 먼저 붙인 뒤 교체/배송 팝업 오픈
+      // 이때 줄이 저장되면서 최신 날짜가 되어 위로 올라가 버리므로, 원래 자리를 적어 둔다
+      const keepDate = orderDateOf(log)
+      const keepStatus = orderStatusOf(log)
+      const wasExtra = isExtraRowId(log.id)
+      const wasNew = isDummyId(log.id)
       const fields: PendingFields = { ...(dirty || {}) }
       if (isDummyId(log.id)) {
         if (!fields.status && log.status === '미방문') fields.status = '접수'
@@ -875,23 +910,24 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
         delete next[log.id]
         return next
       })
+      // 「+」로 만든 빈 줄은 이제 진짜 일지가 되었으니 치우고, 그 자리를 새 일지가 물려받는다
+      if (wasExtra) setExtraRows((prev) => prev.filter((r) => r.id !== log.id))
+      setHeldOrder((prev) => ({
+        ...prev,
+        [saved.id as string]: { date: keepDate, status: keepStatus, asExtra: wasExtra },
+      }))
 
-      const refreshed = await fetchLogs({ clearPending: false })
-      const target =
-        refreshed.data.find((l) => l.id === saved.id) ||
-        refreshed.data.find(
-          (l) =>
-            l.client_id === log.client_id &&
-            (l.inventory_id || null) === (log.inventory_id || null) &&
-            !isDummyId(l.id)
-        )
-
-      if (!target) {
-        alert('표 내용은 저장되었습니다. 목록을 새로고친 뒤 교체/배송을 다시 열어 주세요.')
-        return
-      }
+      // 목록 전체를 다시 불러올 때까지 기다리면 팝업이 늦게 뜬다.
+      // 방금 저장한 내용은 이미 알고 있으므로 그것으로 바로 열고, 목록은 뒤에서 맞춘다.
+      const target = {
+        ...log,
+        ...fields,
+        id: saved.id,
+        parts_usage: wasNew ? [] : log.parts_usage || [],
+      } as ServiceLog
 
       setPartsModalLog(target)
+      void fetchLogs({ clearPending: false })
     } finally {
       setSaving(false)
     }
@@ -1546,13 +1582,13 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
               onChange={(e) => setQuery(e.target.value)}
             />
             {query && (
-              <span className={styles.hint}>
-                {sortedLogs.length}건 표시
+              <span className={`${styles.hint} ${styles.searchResult}`}>
                 <Button variant="secondary" size="sm"
                   type="button"
                   onClick={() => setQuery('')}>
                   초기화
                 </Button>
+                {sortedLogs.length}건 표시
               </span>
             )}
             {dirtyCount > 0 && !locked && (

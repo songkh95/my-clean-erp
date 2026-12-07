@@ -20,6 +20,13 @@ import {
   resolveMachineModel,
 } from '@/utils/machineModelResolve'
 
+/**
+ * 소모품 목록과 기기 모델은 팝업을 열 때마다 받아 오면 그만큼 늦게 그려진다.
+ * 한 번 받아 둔 것을 바로 보여 주고, 최신 값은 뒤에서 받아 덮어쓴다.
+ */
+let cachedConsumables: any[] | null = null
+let cachedModels: string[] | null = null
+
 interface Props {
   isOpen: boolean
   log: ServiceLog | null
@@ -66,12 +73,18 @@ export default function PartsEditModal({ isOpen, log, locked = false, onClose, o
     sessionLinkedRef.current = []
 
     const load = async () => {
-      const [list, models] = await Promise.all([
-        getConsumablesAction(),
-        getMachineModelOptionsAction(),
-      ])
-      setConsumables(list)
-      setKnownModels(models)
+      // 지난번에 받아 둔 게 있으면 먼저 그려 놓고 기다리지 않는다
+      if (cachedConsumables) setConsumables(cachedConsumables)
+      if (cachedModels) setKnownModels(cachedModels)
+
+      Promise.all([getConsumablesAction(), getMachineModelOptionsAction()])
+        .then(([list, models]) => {
+          cachedConsumables = list
+          cachedModels = models
+          setConsumables(list)
+          setKnownModels(models)
+        })
+        .catch(() => { /* 목록을 못 받아도 이미 받아 둔 것으로 쓴다 */ })
 
       const wasDone = log.status === '완료'
       const parts = (log.parts_usage || []).map((p: any) => {
