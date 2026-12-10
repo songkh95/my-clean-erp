@@ -14,6 +14,8 @@ import ResizableTh from '@/components/service/ResizableTh'
 import ServiceLogGuideModal from '@/components/service/ServiceLogGuideModal'
 import PanelRefreshButton from '@/components/ui/PanelRefreshButton'
 import Modal from '@/components/ui/Modal'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
+import { toast } from '@/components/ui/Toast'
 import styles from '@/app/service/service.module.css'
 import {
   getServiceLogsAction,
@@ -224,6 +226,7 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
   const meta = KIND_META[logKind] || KIND_META.service
   const { settings } = useAppSettings()
   const runOnce = useSingleFlight()
+  const confirm = useConfirm()
   const [logs, setLogs] = useState<ServiceLog[]>([])
   const [pending, setPending] = useState<Record<string, PendingFields>>({})
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -708,8 +711,8 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
   }
 
   const handleSaveAll = () => runOnce('save-all', async () => {
-    if (locked) return alert('잠금 상태입니다. 잠금을 해제한 뒤 저장하세요.')
-    if (dirtyCount === 0) return alert('저장할 변경 사항이 없습니다.')
+    if (locked) return toast.error('잠금 상태입니다. 잠금을 해제한 뒤 저장하세요.')
+    if (dirtyCount === 0) return toast.error('저장할 변경 사항이 없습니다.')
 
     setSaving(true)
     const savedIds: string[] = []
@@ -787,13 +790,13 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
       }
 
       if (errors.length > 0 && savedIds.length > 0) {
-        alert(`일부만 저장되었습니다.\n\n${errors.join('\n')}`)
+        await confirm({ title: '일부만 저장되었습니다.', description: errors.join('\n'), alertOnly: true })
       } else if (errors.length > 0) {
-        alert(`저장되지 않았습니다.\n\n${errors.join('\n')}`)
+        await confirm({ title: '저장되지 않았습니다.', description: errors.join('\n'), alertOnly: true })
       } else if (savedIds.length > 0) {
-        alert('저장되었습니다.')
+        toast('저장되었습니다.')
       } else {
-        alert('저장할 수 있는 항목이 없습니다.')
+        toast.error('저장할 수 있는 항목이 없습니다.')
       }
     } finally {
       setSaving(false)
@@ -802,7 +805,13 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
 
   const handleDelete = (id: string) => runOnce(`delete:${id}`, async () => {
     if (locked) return
-    if (!confirm('정말 삭제하시겠습니까? (완료된 건은 재고가 복구됩니다)')) return
+    const ok = await confirm({
+      title: '이 일지를 삭제할까요?',
+      description: '완료된 건은 사용한 소모품 재고가 복구됩니다.',
+      confirmLabel: '삭제',
+      danger: true,
+    })
+    if (!ok) return
     const result = await deleteServiceLogAction(id)
     if (result.success) {
       setPending((prev) => {
@@ -812,7 +821,7 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
       })
       fetchLogs()
     } else {
-      alert(result.message)
+      toast.error(result.message || '삭제하지 못했습니다.')
     }
   })
 
@@ -901,7 +910,11 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
 
       const saved = await persistSingleRow(log, fields)
       if (!saved.success || !saved.id) {
-        alert(saved.message || '일지 저장에 실패했습니다. 표 내용을 확인한 뒤 다시 시도하세요.')
+        await confirm({
+          title: '일지를 저장하지 못했습니다.',
+          description: saved.message || '표 내용을 확인한 뒤 다시 시도하세요.',
+          alertOnly: true,
+        })
         return
       }
 
@@ -1050,13 +1063,14 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
                 type="button"
                 className={styles.deleteBtn}
                 title="삭제"
+                aria-label="일지 삭제"
                 disabled={locked}
                 onClick={(e) => {
                   e.stopPropagation()
                   handleDelete(log.id)
                 }}
               >
-                ✕
+                <X size="1em" strokeWidth={1.5} aria-hidden />
               </button>
             ) : null}
             <span className={opts.isHistory ? styles.historyNo : undefined}>{displayNo}</span>
@@ -1626,7 +1640,7 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
             variant="danger"
             size="sm"
             onClick={() => {
-              if (locked) return alert('잠금 상태입니다.')
+              if (locked) return toast.error('잠금 상태입니다.')
               setDeleteMode((v) => !v)
             }}
             disabled={locked}

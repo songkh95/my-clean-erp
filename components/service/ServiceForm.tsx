@@ -1,6 +1,7 @@
 'use client'
 
 import { toast } from '@/components/ui/Toast'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useEnterSaveConfirm } from '@/components/ui/useEnterSaveConfirm'
 import { useState, useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { createClient } from '@/utils/supabase'
@@ -114,6 +115,7 @@ export default function ServiceForm({
   const sessionCreatedRef = useRef<string[]>([])
   const savedRef = useRef(false)
   const submittingRef = useRef(false)
+  const confirm = useConfirm()
   const clientBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const machineBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -386,13 +388,13 @@ export default function ServiceForm({
     }
   }, [formData.client_id, editData?.inventory_id])
 
-  const validatePartsForSubmit = (): boolean => {
+  const validatePartsForSubmit = async (): Promise<boolean> => {
     // 음수 = 현장에서 철수해 돌아온 회수 수량. 0은 저장하지 않음
     const filled = usedParts.filter((p) => p.consumable_id && Number(p.quantity) !== 0)
     for (const part of filled) {
       const qty = Number(part.quantity)
       if (!Number.isInteger(qty)) {
-        alert('소모품 수량은 정수여야 합니다.')
+        toast.error('소모품 수량은 정수여야 합니다.')
         return false
       }
     }
@@ -426,9 +428,11 @@ export default function ServiceForm({
     }
 
     if (shortages.length > 0) {
-      return confirm(
-        `재고가 부족한 항목이 있습니다.\n${shortages.join('\n')}\n\n가용분은 즉시 차감하고, 부족분은 미입고(가출고)로 저장합니다.\n계속할까요?`
-      )
+      return confirm({
+        title: '재고가 부족한 항목이 있습니다.',
+        description: `${shortages.join('\n')}\n\n가용분은 즉시 차감하고, 부족분은 미입고(가출고)로 저장합니다.`,
+        confirmLabel: '계속 저장',
+      })
     }
     return true
   }
@@ -441,14 +445,18 @@ export default function ServiceForm({
     if (submittingRef.current) return
     const nameOnly = skipClientRegister && allowSkipClient
     if (nameOnly) {
-      if (!clientQuery.trim()) return alert('거래처명을 입력해주세요.')
+      if (!clientQuery.trim()) return toast.error('거래처명을 입력해주세요.')
     } else if (!formData.client_id) {
-      return alert('거래처를 선택해주세요.')
+      return toast.error('거래처를 선택해주세요.')
     }
-    if (!formData.manager_id) return alert('담당자를 선택해주세요.')
-    if (!validatePartsForSubmit()) return
+    if (!formData.manager_id) return toast.error('담당자를 선택해주세요.')
 
+    // 재고 확인창을 기다리는 동안 다시 눌러도 한 번만 보낸다
     submittingRef.current = true
+    if (!(await validatePartsForSubmit())) {
+      submittingRef.current = false
+      return
+    }
     setLoading(true)
 
     try {
@@ -484,7 +492,11 @@ export default function ServiceForm({
       }
 
       if (!result.success) {
-        alert(result.message || '저장에 실패했습니다.')
+        await confirm({
+          title: '저장하지 못했습니다.',
+          description: result.message || '입력 내용을 확인한 뒤 다시 시도하세요.',
+          alertOnly: true,
+        })
         return
       }
 
@@ -495,14 +507,14 @@ export default function ServiceForm({
       if (logId && pendingImages.length > 0) {
         const up = await uploadPendingServiceImages(logId, pendingImages)
         if (!up.ok) {
-          alert(`${result.message}\n다만 이미지: ${up.message}`)
+          toast.error(`일지는 저장했지만 이미지를 올리지 못했습니다: ${up.message}`)
           onSuccess()
           onClose()
           return
         }
       }
 
-      alert(result.message || (editingId ? '수정되었습니다.' : '저장되었습니다.'))
+      toast(result.message || (editingId ? '수정되었습니다.' : '저장되었습니다.'))
       onSuccess()
       onClose()
     } finally {
@@ -514,11 +526,15 @@ export default function ServiceForm({
 
   const handleCancel = async () => {
     if (!savedRef.current && sessionCreatedRef.current.length > 0) {
-      const remove = confirm(
-        `이번 화면에서 새로 등록한 소모품 ${sessionCreatedRef.current.length}건이 있습니다.\n` +
-          `일지를 저장하지 않고 닫습니다. 방금 등록한 소모품도 삭제할까요?\n\n` +
-          `「확인」= 소모품도 삭제 · 「취소」= 소모품은 재고에 남김`
-      )
+      const remove = await confirm({
+        title: '방금 등록한 소모품도 삭제할까요?',
+        description:
+          `이번 화면에서 새로 등록한 소모품 ${sessionCreatedRef.current.length}건이 있습니다.\n` +
+          `일지를 저장하지 않고 닫습니다.`,
+        confirmLabel: '소모품도 삭제',
+        cancelLabel: '재고에 남김',
+        danger: true,
+      })
       if (remove) await rollbackDraftConsumablesAction([...sessionCreatedRef.current])
     }
     onClose()

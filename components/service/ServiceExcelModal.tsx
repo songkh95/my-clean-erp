@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import Button from '@/components/ui/Button'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { ServiceLog } from '@/app/types'
 import { importServiceLogsFromExcelAction } from '@/app/actions/service'
 import {
@@ -41,6 +42,7 @@ export default function ServiceExcelModal({
   logs: ServiceLog[]
   onImported: () => void
 }) {
+  const confirm = useConfirm()
   const now = useMemo(() => new Date(), [])
   const [mode, setMode] = useState<Mode>('export')
   const [periodKind, setPeriodKind] = useState<PeriodKind>('month')
@@ -106,10 +108,14 @@ export default function ServiceExcelModal({
         ),
         '',
         '키: 일지ID → 없으면 거래처+방문일+기기',
-        '',
-        '계속할까요?',
       ]
-      if (!confirm(confirmLines.join('\n'))) {
+      const ok = await confirm({
+        title: '엑셀 일지를 가져올까요?',
+        description: confirmLines.join('\n'),
+        confirmLabel: '가져오기',
+        danger: syncDelete,
+      })
+      if (!ok) {
         return
       }
       const result = await importServiceLogsFromExcelAction(filtered, {

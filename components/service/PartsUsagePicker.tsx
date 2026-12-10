@@ -1,6 +1,7 @@
 'use client'
 
 import Button from '@/components/ui/Button'
+import { toast } from '@/components/ui/Toast'
 import { useMemo, useState } from 'react'
 import ConsumableForm, { type ConsumableFormPreset } from '@/components/inventory/ConsumableForm'
 import ConsumableStockPickModal, {
@@ -225,7 +226,7 @@ export default function PartsUsagePicker({
   const handleColorClick = (kind: TonerDrumKind, color: TonerDrumColor) => {
     if (disabled) return
     if (!selectedMachine) {
-      alert('기기를 먼저 선택해 주세요. 호환 등록된 소모품 재고가 차감됩니다.')
+      toast.error('기기를 먼저 선택해 주세요. 호환 등록된 소모품 재고가 차감됩니다.')
       return
     }
     const regenerated = Boolean(regen[regenKey(kind, color)])
@@ -267,7 +268,7 @@ export default function PartsUsagePicker({
     for (const raw of selected) {
       const link = await linkConsumableCompatibleModelAction(raw.id, selectedMachine)
       if (!link.success) {
-        alert(link.message || `「${raw.model_name}」호환 연결 실패`)
+        toast.error(link.message || `「${raw.model_name}」호환 연결 실패`)
         continue
       }
       const updated: ConsumableRow = {
@@ -342,7 +343,7 @@ export default function PartsUsagePicker({
   const registerPart = () => {
     if (disabled) return
     if (!selectedMachine) {
-      alert('기기를 먼저 선택해 주세요.')
+      toast.error('기기를 먼저 선택해 주세요.')
       return
     }
     openMissingFlow({ asPart: true })
@@ -351,7 +352,7 @@ export default function PartsUsagePicker({
   const registerOther = () => {
     if (disabled) return
     if (!selectedMachine) {
-      alert('기기를 먼저 선택해 주세요.')
+      toast.error('기기를 먼저 선택해 주세요.')
       return
     }
     openMissingFlow({ asOther: true, otherCategory: '폐토너통' })

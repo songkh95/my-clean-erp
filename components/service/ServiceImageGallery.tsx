@@ -1,6 +1,8 @@
 'use client'
 
 import Button from '@/components/ui/Button'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
+import { toast } from '@/components/ui/Toast'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/utils/supabase'
 import {
@@ -32,6 +34,7 @@ export default function ServiceImageGallery({
   onClose,
   onEditLog,
 }: Props) {
+  const confirm = useConfirm()
   const [images, setImages] = useState<GalleryImage[]>([])
   const [loading, setLoading] = useState(true)
   const [active, setActive] = useState(0)
@@ -72,10 +75,10 @@ export default function ServiceImageGallery({
 
   const remove = async (img: GalleryImage) => {
     if (locked) return
-    if (!confirm('이 사진을 삭제할까요?')) return
+    if (!(await confirm({ title: '이 사진을 삭제할까요?', confirmLabel: '삭제', danger: true }))) return
     const res = await deleteServiceImageAction(img.id, img.storage_path)
     if (!res.success) {
-      alert(res.message || '삭제 실패')
+      toast.error(res.message || '사진을 삭제하지 못했습니다.')
       return
     }
     setImages((prev) => {

@@ -1,6 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { X } from 'lucide-react'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
+import { toast } from '@/components/ui/Toast'
 import { createClient } from '@/utils/supabase'
 import {
   deleteServiceImageAction,
@@ -35,6 +38,7 @@ export default function ServiceImages({
   pendingFiles,
   onPendingChange,
 }: Props) {
+  const confirm = useConfirm()
   const [saved, setSaved] = useState<SavedImage[]>([])
   const [loading, setLoading] = useState(false)
 
@@ -71,15 +75,15 @@ export default function ServiceImages({
     const next = [...pendingFiles]
     for (const file of files) {
       if (!file.type.startsWith('image/')) {
-        alert(`${file.name}: 이미지 파일만 올릴 수 있습니다.`)
+        toast.error(`${file.name}: 이미지 파일만 올릴 수 있습니다.`)
         continue
       }
       if (file.size > MAX_MB * 1024 * 1024) {
-        alert(`${file.name}: ${MAX_MB}MB 이하만 가능합니다.`)
+        toast.error(`${file.name}: ${MAX_MB}MB 이하만 가능합니다.`)
         continue
       }
       if (saved.length + next.length >= MAX_FILES) {
-        alert(`이미지는 최대 ${MAX_FILES}장까지입니다.`)
+        toast.error(`이미지는 최대 ${MAX_FILES}장까지입니다.`)
         break
       }
       next.push({
@@ -99,10 +103,10 @@ export default function ServiceImages({
 
   const removeSaved = async (img: SavedImage) => {
     if (disabled) return
-    if (!confirm('이 이미지를 삭제할까요?')) return
+    if (!(await confirm({ title: '이 이미지를 삭제할까요?', confirmLabel: '삭제', danger: true }))) return
     const res = await deleteServiceImageAction(img.id, img.storage_path)
     if (!res.success) {
-      alert(res.message || '삭제 실패')
+      toast.error(res.message || '이미지를 삭제하지 못했습니다.')
       return
     }
     setSaved((prev) => prev.filter((s) => s.id !== img.id))
@@ -138,7 +142,9 @@ export default function ServiceImages({
               <div className={styles.placeholder}>{img.file_name || '이미지'}</div>
             )}
             {!disabled && (
-              <button type="button" className={styles.remove} onClick={() => removeSaved(img)}>✕</button>
+              <button type="button" className={styles.remove} aria-label="이미지 삭제" onClick={() => removeSaved(img)}>
+                <X size="1em" strokeWidth={1.5} aria-hidden />
+              </button>
             )}
           </div>
         ))}
@@ -148,7 +154,9 @@ export default function ServiceImages({
             <img src={f.preview} alt={f.file.name} />
             <span className={styles.badge}>대기</span>
             {!disabled && (
-              <button type="button" className={styles.remove} onClick={() => removePending(f.id)}>✕</button>
+              <button type="button" className={styles.remove} aria-label="대기 이미지 빼기" onClick={() => removePending(f.id)}>
+                <X size="1em" strokeWidth={1.5} aria-hidden />
+              </button>
             )}
           </div>
         ))}

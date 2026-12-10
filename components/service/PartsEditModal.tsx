@@ -1,6 +1,7 @@
 'use client'
 
 import { toast } from '@/components/ui/Toast'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Button from '@/components/ui/Button'
 import PartsUsagePicker, { type UsedPartRow } from '@/components/service/PartsUsagePicker'
@@ -43,6 +44,7 @@ export default function PartsEditModal({ isOpen, log, locked = false, onClose, o
   const sessionCreatedRef = useRef<string[]>([])
   const sessionLinkedRef = useRef<{ consumable_id: string; machine_model: string }[]>([])
   const savedRef = useRef(false)
+  const confirm = useConfirm()
 
   const creditById = useMemo(() => {
     const map: Record<string, number> = {}
@@ -120,11 +122,16 @@ export default function PartsEditModal({ isOpen, log, locked = false, onClose, o
     if (!savedRef.current) {
       const created = [...sessionCreatedRef.current]
       if (created.length > 0) {
-        const remove = confirm(
-          `이번 화면에서 새로 등록한 소모품 ${created.length}건이 있습니다.\n` +
-            `일지에 저장하지 않고 닫습니다. 방금 등록한 소모품도 삭제할까요?\n\n` +
-            `「확인」= 소모품도 삭제 · 「취소」= 소모품은 재고에 남김`
-        )
+        const remove = await confirm({
+          title: '방금 등록한 소모품도 삭제할까요?',
+          description:
+            `이번 화면에서 새로 등록한 소모품 ${created.length}건이 있습니다.
+` +
+            `일지에 저장하지 않고 닫습니다.`,
+          confirmLabel: '소모품도 삭제',
+          cancelLabel: '재고에 남김',
+          danger: true,
+        })
         if (remove) await rollbackDraftConsumablesAction(created)
       }
     }
@@ -145,13 +152,17 @@ export default function PartsEditModal({ isOpen, log, locked = false, onClose, o
     const res = await updateServicePartsAction(log.id, payload)
     setLoading(false)
     if (!res.success) {
-      alert(res.message || '저장 실패')
+      await confirm({
+        title: '소모품을 저장하지 못했습니다.',
+        description: res.message || '잠시 후 다시 시도하세요.',
+        alertOnly: true,
+      })
       return
     }
     savedRef.current = true
     sessionCreatedRef.current = []
     sessionLinkedRef.current = []
-    alert(res.message)
+    toast(res.message || '저장되었습니다.')
     onSuccess()
     onClose()
   }

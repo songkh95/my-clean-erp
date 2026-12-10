@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type CSSProperties } from 'react'
 import Button from '@/components/ui/Button'
+import { toast } from '@/components/ui/Toast'
 import styles from '@/app/service/service.module.css'
 
 export type StockPickItem = {
@@ -71,7 +72,7 @@ export default function ConsumableStockPickModal({
 
   const handleConfirm = async () => {
     if (selectedItems.length === 0) {
-      alert('품목을 1개 이상 선택해 주세요.')
+      toast.error('품목을 1개 이상 선택해 주세요.')
       return
     }
     setBusy(true)
