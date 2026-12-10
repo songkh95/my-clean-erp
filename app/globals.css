@@ -26,6 +26,10 @@
   --c-part-fix: #FFA94D;
   --c-part-profit: #51CF66;
 
+  /* ── 형광 표시: 서비스 일지 모바일 카드 전용 (2.3) ── */
+  --c-mark-note: #FFF27A;
+  --c-mark-stock: #C8F7A1;
+
   /* ── 글꼴 (3.1) — 실제 값은 화면 설정에서 html 에 주입 ── */
   --font-heading: 'Noto Serif KR', 'AppleMyungjo', 'Batang', serif;
   --font-body: 'Pretendard Variable', 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;

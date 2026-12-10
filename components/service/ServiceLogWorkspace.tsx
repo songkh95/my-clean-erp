@@ -1358,14 +1358,21 @@ export default function ServiceLogWorkspace({ logKind = 'service' }: { logKind?:
           </span>
           <span className={styles.cardMeta}>{meta}</span>
           {machine ? <span className={styles.cardMachine}>{machine}</span> : null}
-          {log.symptom ? <span className={styles.cardLine}>{log.symptom}</span> : null}
+          {/* 일지 내용과 그날 적은 현재 재고는 형광 표시 (DESIGN_SYSTEM.md 2.3) */}
+          {log.symptom ? (
+            <span className={styles.cardLine}>
+              <span className={styles.markNote}>{log.symptom}</span>
+            </span>
+          ) : null}
           {log.action_detail ? (
-            <span className={`${styles.cardLine} ${styles.cardAction}`}>{log.action_detail}</span>
+            <span className={`${styles.cardLine} ${styles.cardAction}`}>
+              <span className={styles.markNote}>{log.action_detail}</span>
+            </span>
           ) : null}
           {stock ? (
             <span className={`${styles.cardStock} ${stock.own ? '' : styles.spareCarried}`}>
               <span className={styles.cardStockLabel}>현재 재고</span>
-              {stock.value}
+              {stock.own ? <span className={styles.markStock}>{stock.value}</span> : stock.value}
               <span className={styles.cardStockLabel}>({stock.at})</span>
             </span>
           ) : null}

@@ -989,6 +989,23 @@
   color: var(--c-ink-3);
 }
 
+/* 형광 표시: 글자 뒤에만 칠함 (DESIGN_SYSTEM.md 2.3) */
+.markNote,
+.markStock {
+  padding: 0 var(--sp-1);
+  border-radius: var(--radius-1);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.markNote {
+  background: var(--c-mark-note);
+}
+
+.markStock {
+  background: var(--c-mark-stock);
+}
+
 .cardParts {
   display: flex;
   align-items: center;
