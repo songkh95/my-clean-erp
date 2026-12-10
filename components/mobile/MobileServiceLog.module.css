@@ -1,0 +1,305 @@
+/* 모바일 현장 일지 (/m/log). 토큰만 사용 — DESIGN_SYSTEM.md */
+
+.page {
+  max-width: 32rem;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: 0 var(--sp-4);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  line-height: 1.4;
+}
+
+/* 페이지 헤더 */
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4) 0 var(--sp-3);
+  border-bottom: 1px solid var(--c-line);
+  margin-bottom: var(--sp-4);
+}
+
+.headerText {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+}
+
+/* 검색 */
+.searchBox {
+  position: relative;
+  margin-bottom: var(--sp-4);
+}
+
+.searchIcon {
+  position: absolute;
+  left: var(--sp-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-ink-3);
+  width: 1em;
+  height: 1em;
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  box-sizing: border-box;
+  height: 2.75rem;
+  padding: 0 var(--sp-3) 0 calc(var(--sp-3) * 2 + 1em);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-1);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 1px var(--c-accent-soft);
+}
+
+.searchInput::placeholder {
+  color: var(--c-ink-3);
+}
+
+/* 섹션 제목 */
+.sectionHead {
+  margin-top: var(--sp-6);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink-2);
+}
+
+.inlineIcon {
+  width: 1em;
+  height: 1em;
+}
+
+/* 목록 */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--sp-3) 0;
+  border: none;
+  border-bottom: 1px solid var(--c-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:active {
+  background: var(--c-subtle);
+}
+
+.row:focus-visible {
+  outline: 1px solid var(--c-accent);
+  outline-offset: -1px;
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.rowName {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+
+.rowNameMuted {
+  font-size: var(--fs-md);
+  color: var(--c-ink-2);
+}
+
+.rowSub {
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowSide {
+  flex-shrink: 0;
+  font-size: var(--fs-xs);
+  color: var(--c-ink-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 안내, 빈 상태 */
+.note {
+  margin: var(--sp-3) 0;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+}
+
+.empty {
+  margin: var(--sp-8) 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-3);
+}
+
+.error {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-subtle);
+  border-left: 2px solid var(--c-danger);
+  font-size: var(--fs-sm);
+  color: var(--c-danger);
+}
+
+/* 선택한 거래처·기기 */
+.selectedBlock {
+  padding-bottom: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.selectedRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-1) 0;
+}
+
+.selectedLabel {
+  flex-shrink: 0;
+  width: 3rem;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink-2);
+}
+
+.selectedValue {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--fw-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linkBtn {
+  flex-shrink: 0;
+  padding: var(--sp-1) 0;
+  border: none;
+  background: none;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+/* 폼 */
+.formSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  align-items: end;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.moreToggle {
+  align-self: flex-start;
+  padding: var(--sp-2) 0;
+  border: none;
+  background: none;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+
+.moreBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-line);
+}
+
+/* 하단 고정 저장 버튼 (DESIGN_SYSTEM.md 7.1 예외) */
+.saveBar {
+  position: sticky;
+  bottom: 0;
+  margin: var(--sp-4) calc(var(--sp-4) * -1) 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+  background: var(--c-bg);
+  border-top: 1px solid var(--c-line);
+}
+
+.saveBtn {
+  width: 100%;
+}
+
+/* 저장 완료 */
+.done {
+  padding-top: var(--sp-6);
+}
+
+.doneTitle {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+
+.doneActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-6);
+}

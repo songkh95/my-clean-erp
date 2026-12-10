@@ -9,13 +9,16 @@ import { ToastViewport } from "@/components/ui/Toast"
 import { APP_SETTINGS_STORAGE_KEY } from "@/utils/appSettings"
 import { BODY_FONTS, HEADING_FONTS, buildDisplayBootScript } from "@/utils/displaySettings"
 
+/** 사이드바·헤더 없이 그리는 화면: 로그인·가입, 모바일 현장 화면(/m) */
 function isAuthShellPath(pathname: string | null) {
   if (!pathname) return false
   return (
     pathname === '/login' ||
     pathname.startsWith('/login/') ||
     pathname === '/signup' ||
-    pathname.startsWith('/auth/')
+    pathname.startsWith('/auth/') ||
+    pathname === '/m' ||
+    pathname.startsWith('/m/')
   )
 }
 

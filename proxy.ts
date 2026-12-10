@@ -59,11 +59,16 @@ export async function proxy(request: NextRequest) {
     '/settings',
   ]
 
-  const isProtectedPath = protectedPaths.some((p) => path.startsWith(p))
+  // 모바일 현장 화면 (QR 스티커로 들어옴)
+  const isMobilePath = path === '/m' || path.startsWith('/m/')
+  const isProtectedPath = isMobilePath || protectedPaths.some((p) => path.startsWith(p))
   const isHomePage = path === '/'
 
   if (!user && (isProtectedPath || isHomePage) && !isAuthPage) {
-    return NextResponse.redirect(new URL('/login?error=unauthorized', request.url))
+    const loginUrl = new URL('/login?error=unauthorized', request.url)
+    // 모바일 화면은 로그인 후 원래 주소로 돌아오게 한다
+    if (isMobilePath) loginUrl.searchParams.set('next', path + request.nextUrl.search)
+    return NextResponse.redirect(loginUrl)
   }
 
   return response

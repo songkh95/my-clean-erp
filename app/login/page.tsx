@@ -22,6 +22,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   })
 }
 
+/** 로그인 후 돌아갈 주소. 우리 사이트 안쪽 경로만 허용 (외부 주소로 보내는 악용 방지) */
+function safeNextPath(next: string | null): string {
+  if (!next) return '/'
+  if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/'
+  return next
+}
+
 function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -80,7 +87,7 @@ function LoginForm() {
       }
 
       // 쿠키가 확실히 반영되도록 전체 이동 (router.push는 세션 미반영 루프가 날 수 있음)
-      window.location.assign('/')
+      window.location.assign(safeNextPath(searchParams.get('next')))
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '로그인 중 오류가 발생했습니다.')
       setLoading(false)

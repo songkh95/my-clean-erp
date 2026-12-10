@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button'
 import AccountSettings from '@/components/settings/AccountSettings'
 import QuoteBrandingSettings from '@/components/settings/QuoteBrandingSettings'
 import InventoryTrashSettings from '@/components/settings/InventoryTrashSettings'
+import MobileLogQrSettings from '@/components/settings/MobileLogQrSettings'
 import styles from './settings.module.css'
 import {
   AppSettings,
@@ -436,6 +437,14 @@ export default function SettingsPage() {
                 <div className={styles.hint}>일지 작성 폼에서 완료 저장 시 재고 연동 안내를 보여줍니다.</div>
               </span>
             </label>
+          </div>
+        )}
+
+        {tab === 'service' && (
+          <div className={styles.card}>
+            <h2 className={styles.cardTitle}>현장 일지 QR</h2>
+            <p className={styles.cardDesc}>복합기 스티커에 인쇄할 QR입니다. 폰으로 찍으면 모바일 일지 작성 화면이 열립니다.</p>
+            <MobileLogQrSettings />
           </div>
         )}
 
