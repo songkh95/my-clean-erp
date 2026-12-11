@@ -378,6 +378,11 @@ export default function MobileServiceLog({ title = '현장 일지', headerAction
 
   const startOver = () => {
     resetForm()
+    // 연결된 QR: 같은 기기 일지 화면으로 돌아간다
+    if (preset && client?.id === preset.clientId) {
+      setStep('form')
+      return
+    }
     setClient(null)
     setMachine(null)
     setMachines([])
@@ -395,7 +400,8 @@ export default function MobileServiceLog({ title = '현장 일지', headerAction
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        {step === 'machine' || step === 'form' ? (
+        {/* 연결된 QR로 연 일지는 거래처·기기가 정해져 있어 뒤로 갈 곳이 없다 (바꾸려면 「변경」) */}
+        {step === 'machine' || (step === 'form' && !(preset && client?.id === preset.clientId)) ? (
           <Button variant="ghost" iconOnly size="sm" aria-label="이전 단계" onClick={goBack}>
             <ChevronLeft strokeWidth={1.5} />
           </Button>

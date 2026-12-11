@@ -121,6 +121,38 @@
   color: var(--c-danger);
 }
 
+/* 머리 오른쪽: 고객 화면 · 로그아웃 */
+.staffBar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.barLink {
+  padding: var(--sp-1) 0;
+  border: none;
+  background: none;
+  color: var(--c-ink-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.barLink:hover {
+  color: var(--c-ink);
+}
+
+.preview {
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-subtle);
+  border-left: 2px solid var(--c-accent);
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+}
+
 /* 하단 고정 버튼: 모바일 화면 예외 (DESIGN_SYSTEM.md 7.1) */
 .saveBar {
   position: sticky;

@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Printer, Unlink } from 'lucide-react'
+import QRCode from 'qrcode'
+import { Download, Eye, Printer, Unlink } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import InputField from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
@@ -26,7 +27,7 @@ import {
   type QrTagStatus,
   type StorageUsage,
 } from '@/app/actions/qrTags'
-import { DEFAULT_QR_LABEL_FORMAT, QR_LABEL_FORMATS, findQrLabelFormat } from '@/utils/qrLabelFormats'
+import { DEFAULT_QR_LABEL_FORMAT, QR_LABEL_FORMATS, findQrLabelFormat, qrTagUrl } from '@/utils/qrLabelFormats'
 import styles from './QrStickerAdmin.module.css'
 
 type TabId = 'tags' | 'settings'
@@ -83,6 +84,7 @@ export default function QrStickerAdmin() {
   const [unassignReason, setUnassignReason] = useState(UNASSIGN_REASONS[0])
   const [unassignNote, setUnassignNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [viewTag, setViewTag] = useState<QrTagItem | null>(null)
 
   const load = useCallback(async () => {
     const res = await getQrAdminAction()
@@ -332,6 +334,7 @@ export default function QrStickerAdmin() {
                     <th>설치 위치</th>
                     <th className="center">연결일</th>
                     <th className="center">마지막 스캔</th>
+                    <th className="center">QR</th>
                     <th className="num" aria-label="동작" />
                   </tr>
                 </thead>
@@ -353,6 +356,12 @@ export default function QrStickerAdmin() {
                       <td>{t.installLocation}</td>
                       <td className="center">{fmtDate(t.assignedAt)}</td>
                       <td className="center">{fmtDate(t.lastScannedAt)}</td>
+                      <td className="center">
+                        <Button variant="ghost" onClick={() => setViewTag(t)}>
+                          <Eye size="1em" strokeWidth={1.5} aria-hidden />
+                          보기
+                        </Button>
+                      </td>
                       <td className="num">
                         {t.status === 'assigned' ? (
                           <Button
@@ -443,6 +452,8 @@ export default function QrStickerAdmin() {
           </div>
         )}
       </Modal>
+
+      <QrViewModal tag={viewTag} baseUrl={settings?.baseUrl ?? ''} onClose={() => setViewTag(null)} />
 
       <Modal
         open={!!unassignTarget}
@@ -605,5 +616,68 @@ function QrSettingsPanel({
         </Button>
       </div>
     </div>
+  )
+}
+
+/** QR 한 장 크게 보기: 그림, 코드, 주소, PNG 내려받기 */
+function QrViewModal({ tag, baseUrl, onClose }: { tag: QrTagItem | null; baseUrl: string; onClose: () => void }) {
+  const [svg, setSvg] = useState('')
+  const [origin] = useState(() => (typeof window === 'undefined' ? '' : window.location.origin))
+  const url = tag ? qrTagUrl(baseUrl, tag.code, origin) : ''
+
+  useEffect(() => {
+    if (!url) return
+    let alive = true
+    QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'M', margin: 2 }).then((s) => {
+      if (alive) setSvg(s)
+    })
+    return () => {
+      alive = false
+    }
+  }, [url])
+
+  const downloadPng = async () => {
+    if (!tag) return
+    const dataUrl = await QRCode.toDataURL(url, { errorCorrectionLevel: 'M', margin: 2, width: 1024 })
+    const a = document.createElement('a')
+    a.href = dataUrl
+    a.download = `QR_${tag.code}.png`
+    a.click()
+  }
+
+  return (
+    <Modal
+      open={!!tag}
+      onClose={onClose}
+      title={tag ? `QR ${tag.code}` : 'QR'}
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onClick={downloadPng}>
+            <Download size="1em" strokeWidth={1.5} aria-hidden />
+            PNG 내려받기
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
+            닫기
+          </Button>
+        </>
+      }
+    >
+      {tag && (
+        <div className={styles.qrView}>
+          <div className={styles.qrImage} dangerouslySetInnerHTML={{ __html: url && svg ? svg : '' }} />
+          <div className={styles.qrCodeText}>{tag.code}</div>
+          <div className={styles.qrUrl}>{url}</div>
+          <p className={styles.note}>
+            {tag.status === 'assigned'
+              ? `${tag.clientName || '설치 정보 없음'} · ${tag.modelName}${tag.installLocation ? ` · ${tag.installLocation}` : ''}`
+              : tag.status === 'retired'
+                ? '폐기된 QR입니다.'
+                : '아직 기계에 연결되지 않은 QR입니다.'}
+            {!baseUrl ? '\nQR 기본 주소가 정해지지 않아 지금 접속한 주소로 만든 그림입니다.' : ''}
+          </p>
+        </div>
+      )}
+    </Modal>
   )
 }

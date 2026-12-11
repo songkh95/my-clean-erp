@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
+import { createClient } from '@/utils/supabase'
 import Button from '@/components/ui/Button'
 import InputField from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
@@ -157,10 +159,12 @@ export default function QrStaffScreen({ initial }: { initial: StaffData }) {
     setUnassignOpen(true)
   }
 
+  const staffBar = <StaffBar code={data.code} />
+
   // ── 폐기한 QR ──
   if (data.status === 'retired') {
     return (
-      <Shell code={data.code} subtitle="폐기된 QR">
+      <Shell code={data.code} subtitle="폐기된 QR" action={staffBar}>
         <p className={styles.note}>
           분실·훼손으로 폐기 처리한 QR입니다. 다시 쓰려면 ERP의 서비스 &gt; QR 스티커에서 폐기를 취소하세요.
         </p>
@@ -175,6 +179,7 @@ export default function QrStaffScreen({ initial }: { initial: StaffData }) {
       <Shell
         code={data.code}
         subtitle="기계 메모 · 연결"
+        action={staffBar}
         onBack={() => {
           setPicked(null)
           window.scrollTo(0, 0)
@@ -234,7 +239,9 @@ export default function QrStaffScreen({ initial }: { initial: StaffData }) {
             <Button variant="secondary" onClick={() => setChanging(false)}>
               취소
             </Button>
-          ) : null
+          ) : (
+            staffBar
+          )
         }
         topSlot={
           <p className={styles.note}>
@@ -335,7 +342,7 @@ export default function QrStaffScreen({ initial }: { initial: StaffData }) {
   // 기계가 지금 거래처에 설치되어 있지 않으면 일지를 쓸 수 없다
   if (!m || !m.clientId) {
     return (
-      <Shell code={data.code} subtitle="연결된 기계">
+      <Shell code={data.code} subtitle="연결된 기계" action={staffBar}>
         {machineCard}
         <p className={styles.warn}>
           {m
@@ -353,6 +360,7 @@ export default function QrStaffScreen({ initial }: { initial: StaffData }) {
         key={m.inventoryId}
         title={`QR ${data.code}`}
         preset={{ clientId: m.clientId, machineId: m.inventoryId }}
+        headerAction={staffBar}
         topSlot={machineCard}
       />
       {modals}
@@ -369,15 +377,38 @@ function InfoRow({ label, value, muted, mono, wrap }: { label: string; value: st
   )
 }
 
+/** 직원 화면 머리 오른쪽: 고객에게 보이는 화면 미리보기, 로그아웃 */
+function StaffBar({ code }: { code: string }) {
+  const [busy, setBusy] = useState(false)
+  const logout = async () => {
+    setBusy(true)
+    await createClient().auth.signOut()
+    // 로그아웃하면 같은 QR이 고객(로그인 안 한 사람) 화면으로 다시 열린다
+    window.location.assign(`/q/${code}`)
+  }
+  return (
+    <div className={styles.staffBar}>
+      <Link href={`/q/${code}?view=customer`} className={styles.barLink}>
+        고객 화면
+      </Link>
+      <button type="button" className={styles.barLink} onClick={logout} disabled={busy}>
+        로그아웃
+      </button>
+    </div>
+  )
+}
+
 function Shell({
   code,
   subtitle,
   onBack,
+  action,
   children,
 }: {
   code: string
   subtitle: string
   onBack?: () => void
+  action?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
@@ -392,6 +423,7 @@ function Shell({
           <h1 className={styles.title}>QR {code}</h1>
           <p className={styles.subtitle}>{subtitle}</p>
         </div>
+        {action}
       </header>
       {children}
     </div>
