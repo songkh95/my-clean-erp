@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
-import { Download, Eye, Printer, Unlink } from 'lucide-react'
+import { ChevronDown, ChevronUp, Download, Eye, Printer, Unlink } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import InputField from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
@@ -29,6 +29,7 @@ import {
 } from '@/app/actions/qrTags'
 import { DEFAULT_QR_LABEL_FORMAT, QR_LABEL_FORMATS, findQrLabelFormat, qrTagUrl } from '@/utils/qrLabelFormats'
 import { DEFAULT_CONSENT_TEXT, DEFAULT_PRIVACY_TEXT } from '@/utils/qrCustomerText'
+import { useSortableData } from '@/utils/tableSort'
 import QrManualPanel from './QrManualPanel'
 import QrLabelPage, { PAGE_WIDTH_PX } from './QrLabelPage'
 import styles from './QrStickerAdmin.module.css'
@@ -41,6 +42,11 @@ const STATUS_LABEL: Record<QrTagStatus, { label: string; tone: BadgeTone }> = {
   unassigned: { label: '미연결', tone: 'neutral' },
   retired: { label: '폐기', tone: 'danger' },
 }
+
+/** 상태 정렬 순서: 연결 → 미연결 → 폐기 */
+const STATUS_ORDER: Record<QrTagStatus, number> = { assigned: 0, unassigned: 1, retired: 2 }
+
+type TagSortKey = 'status' | 'client'
 
 const UNASSIGN_REASONS = ['잘못 연결', '스티커 교체', '기계 철수', '기타']
 
@@ -153,6 +159,25 @@ export default function QrStickerAdmin() {
     for (const t of tags) c[t.status] += 1
     return c
   }, [tags])
+
+  // 표 머리 클릭 정렬: 오름차순 → 내림차순 → 기본 순서
+  const { sortedItems: sortedTags, sortState, requestSort } = useSortableData<QrTagItem, TagSortKey>(
+    filtered,
+    (t, key) => (key === 'status' ? STATUS_ORDER[t.status] : t.clientName),
+  )
+
+  const sortTh = (key: TagSortKey, label: string, className?: string) => {
+    const dir = sortState?.key === key ? sortState.direction : null
+    return (
+      <th className={className} aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}>
+        <button type="button" className={styles.sortBtn} onClick={() => requestSort(key)} title="눌러서 정렬">
+          {label}
+          {dir === 'asc' ? <ChevronUp size="1em" strokeWidth={1.5} aria-hidden /> : null}
+          {dir === 'desc' ? <ChevronDown size="1em" strokeWidth={1.5} aria-hidden /> : null}
+        </button>
+      </th>
+    )
+  }
 
   const allChecked = filtered.length > 0 && filtered.every((t) => selected.has(t.id))
   const selectedTags = tags.filter((t) => selected.has(t.id))
@@ -371,8 +396,8 @@ export default function QrStickerAdmin() {
                       <input type="checkbox" aria-label="전체 선택" checked={allChecked} onChange={toggleAll} />
                     </th>
                     <th>코드</th>
-                    <th className="center">상태</th>
-                    <th>거래처</th>
+                    {sortTh('status', '상태', 'center')}
+                    {sortTh('client', '거래처')}
                     <th>기계</th>
                     <th>설치 위치</th>
                     <th className="center">연결일</th>
@@ -382,7 +407,7 @@ export default function QrStickerAdmin() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((t) => (
+                  {sortedTags.map((t) => (
                     <tr key={t.id}>
                       <td className="center">
                         <input type="checkbox" aria-label={`${t.code} 선택`} checked={selected.has(t.id)} onChange={() => toggleOne(t.id)} />
