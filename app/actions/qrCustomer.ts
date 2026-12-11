@@ -202,3 +202,88 @@ export async function deleteQrManualAction(id: string): Promise<{ ok: true } | F
   if (error) return { ok: false, message: error.message }
   return { ok: true }
 }
+
+// ── 고객 진행상황 (로그인 없음, 계획 3.2) ───────────────────────────────
+
+export type QrProgressItem = {
+  id: string
+  createdAt: string
+  type: QrRequestType
+  toner: { color: string; qty?: number }[] | null
+  location: string
+  status: 'received' | 'confirmed' | 'in_progress' | 'done'
+  scheduledDate: string | null
+  name: string
+  test: boolean
+}
+
+export type QrProgressDetail = {
+  type: QrRequestType
+  status: QrProgressItem['status']
+  createdAt: string
+  scheduledDate: string | null
+  toner: { color: string; qty?: number }[] | null
+  content: string
+  location: string
+  message: string
+  files: { images: number; videos: number; deleted: number }
+}
+
+export async function getQrProgressAction(rawCode: string): Promise<{ ok: true; open: number; items: QrProgressItem[] } | { ok: false }> {
+  const code = rawCode.trim().toUpperCase()
+  if (!CODE_RE.test(code)) return { ok: false }
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('qr_progress_list', { p_code: code })
+  const r = (data ?? {}) as Record<string, unknown>
+  if (error || r.ok !== true) return { ok: false }
+  const items = Array.isArray(r.items) ? (r.items as Record<string, unknown>[]) : []
+  return {
+    ok: true,
+    open: Number(r.open) || 0,
+    items: items.map((x) => ({
+      id: str(x.id),
+      createdAt: str(x.created_at),
+      type: str(x.type) as QrRequestType,
+      toner: Array.isArray(x.toner) ? (x.toner as { color: string; qty?: number }[]) : null,
+      location: str(x.location),
+      status: str(x.status) as QrProgressItem['status'],
+      scheduledDate: str(x.scheduled_date) || null,
+      name: str(x.name),
+      test: x.test === true,
+    })),
+  }
+}
+
+export async function getQrProgressDetailAction(input: {
+  code: string
+  requestId: string
+  last4: string
+}): Promise<{ ok: true; detail: QrProgressDetail } | { ok: false; message: string }> {
+  const code = input.code.trim().toUpperCase()
+  if (!CODE_RE.test(code)) return { ok: false, message: '확인할 수 없는 QR입니다.' }
+  if (!/^\d{4}$/.test(input.last4)) return { ok: false, message: '휴대폰 번호 끝 4자리를 숫자로 입력해 주세요.' }
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('qr_progress_detail', { p_code: code, p_request_id: input.requestId, p_last4: input.last4 })
+  if (error) return { ok: false, message: '확인하지 못했습니다. 잠시 후 다시 시도해 주세요.' }
+  const r = (data ?? {}) as Record<string, unknown>
+  if (r.ok !== true) {
+    if (r.reason === 'locked') return { ok: false, message: `여러 번 틀려서 잠겼습니다. ${Number(r.minutes) || 10}분 뒤에 다시 시도해 주세요.` }
+    if (r.reason === 'wrong') return { ok: false, message: `번호가 맞지 않습니다. ${Number(r.left) || 0}번 더 틀리면 10분 동안 잠깁니다.` }
+    return { ok: false, message: '이 요청을 볼 수 없습니다.' }
+  }
+  const f = (r.files ?? {}) as Record<string, unknown>
+  return {
+    ok: true,
+    detail: {
+      type: str(r.type) as QrRequestType,
+      status: str(r.status) as QrProgressItem['status'],
+      createdAt: str(r.created_at),
+      scheduledDate: str(r.scheduled_date) || null,
+      toner: Array.isArray(r.toner) ? (r.toner as { color: string; qty?: number }[]) : null,
+      content: str(r.content),
+      location: str(r.location),
+      message: str(r.message),
+      files: { images: Number(f.images) || 0, videos: Number(f.videos) || 0, deleted: Number(f.deleted) || 0 },
+    },
+  }
+}

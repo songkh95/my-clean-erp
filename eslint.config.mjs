@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Supabase Edge Function (Deno) — 앱 빌드와 따로 배포
+    "supabase/functions/**",
   ]),
 ]);
 

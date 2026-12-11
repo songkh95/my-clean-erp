@@ -9,6 +9,7 @@ import { getPendingPartsAction } from '@/app/actions/service'
 import DashboardPlanner from '@/components/home/DashboardPlanner'
 import ClientsMap from '@/components/home/ClientsMap'
 import OpsIssuesBanner from '@/components/layout/OpsIssuesBanner'
+import HomeRequestCard from '@/components/home/HomeRequestCard'
 import styles from './home.module.css'
 
 type RecentLog = {
@@ -277,6 +278,8 @@ export default function HomePage() {
       <OpsIssuesBanner />
 
       <section className={styles.grid}>
+        <HomeRequestCard />
+
         <Link href="/clients" className={`${styles.card} ${styles.cardLink}`}>
           <div className={styles.cardLabel}>거래처</div>
           <div className={styles.cardValue}>

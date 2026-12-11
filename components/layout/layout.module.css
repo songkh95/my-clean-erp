@@ -356,3 +356,16 @@
     min-height: 2.5rem;
   }
 }
+
+/* 메뉴 옆 새 항목 수 (고객 요청) */
+.navCount {
+  margin-left: auto;
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-sm);
+  background: var(--c-accent);
+  color: var(--c-surface);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}

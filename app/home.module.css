@@ -928,3 +928,9 @@
 
 
 
+
+/* 카드 안내 줄: 주의 (예: 하루 넘게 접수 상태인 고객 요청) */
+.cardHintWarn {
+  composes: cardHint;
+  color: var(--c-warning);
+}

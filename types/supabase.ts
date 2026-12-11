@@ -337,6 +337,8 @@ export type Database = {
       }
       customer_requests: {
         Row: {
+          progress_fail_count: number
+          progress_locked_until: string | null
           company_name: string | null
           is_test: boolean
           upload_token: string
@@ -369,6 +371,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          progress_fail_count?: number
+          progress_locked_until?: string | null
           company_name?: string | null
           is_test?: boolean
           upload_token?: string
@@ -400,6 +404,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          progress_fail_count?: number
+          progress_locked_until?: string | null
           company_name?: string | null
           is_test?: boolean
           upload_token?: string
@@ -1744,6 +1750,15 @@ export type Database = {
     }
     Functions: {
       get_storage_usage: { Args: never; Returns: Json }
+      qr_expired_files: {
+        Args: { p_org?: string; p_limit?: number }
+        Returns: { id: string; storage_path: string }[]
+      }
+      qr_progress_detail: {
+        Args: { p_code: string; p_request_id: string; p_last4: string }
+        Returns: Json
+      }
+      qr_progress_list: { Args: { p_code: string }; Returns: Json }
       qr_confirm_upload: {
         Args: { p_file_id: string; p_token: string }
         Returns: boolean

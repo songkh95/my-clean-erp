@@ -12,6 +12,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.91.0",
+    "fflate": "^0.8.4",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.47.0",
     "next": "16.1.4",

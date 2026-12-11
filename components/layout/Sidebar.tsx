@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { loadAppSettings } from '@/utils/appSettings'
+import { getNewRequestCountAction } from '@/app/actions/customerRequests'
 import styles from './layout.module.css'
 
 type SidebarProps = {
@@ -53,6 +54,7 @@ const NAV_ITEMS: NavItem[] = [
       { name: '서비스 일지', path: '/service' },
       { name: '판매_출장일지', path: '/service/sales-trip' },
       { name: '단기 렌탈', path: '/service/short-rental' },
+      { name: '고객 요청', path: '/service/requests' },
       { name: 'QR 스티커', path: '/service/qr-stickers' },
     ],
   },
@@ -84,6 +86,24 @@ export default function Sidebar({
   const pathname = usePathname()
   const [appName, setAppName] = useState('My Clean ERP')
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
+  const [newRequests, setNewRequests] = useState(0)
+
+  // 새 고객 요청 수: 화면을 옮길 때마다, 그리고 5분마다 다시 센다
+  useEffect(() => {
+    let alive = true
+    const load = () =>
+      getNewRequestCountAction()
+        .then((r) => {
+          if (alive) setNewRequests(r.received)
+        })
+        .catch(() => {})
+    load()
+    const t = setInterval(load, 5 * 60 * 1000)
+    return () => {
+      alive = false
+      clearInterval(t)
+    }
+  }, [pathname])
 
   useEffect(() => {
     const sync = () => setAppName(loadAppSettings().general.appDisplayName || 'My Clean ERP')
@@ -190,6 +210,11 @@ export default function Sidebar({
                           onClick={() => onNavigate?.()}
                         >
                           <span className={styles.navLabel}>{child.name}</span>
+                          {child.path === '/service/requests' && newRequests > 0 ? (
+                            <span className={styles.navCount} aria-label={`새 요청 ${newRequests}건`}>
+                              {newRequests}
+                            </span>
+                          ) : null}
                         </Link>
                       )
                     })}

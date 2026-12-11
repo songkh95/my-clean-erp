@@ -1,0 +1,211 @@
+/* ERP 고객 요청함 — DESIGN_SYSTEM.md, 토큰만 사용 */
+
+.body {
+  padding-top: var(--sp-4);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  margin: 0;
+  color: var(--c-ink-3);
+  font-size: var(--fs-sm);
+}
+
+.warnText {
+  color: var(--c-warning);
+}
+
+.dangerText {
+  color: var(--c-danger);
+}
+
+.alerts {
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.alerts li {
+  padding: var(--sp-1) 0;
+}
+
+.bulkBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.row {
+  cursor: pointer;
+}
+
+.rowLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--c-accent);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-1);
+}
+
+.summary {
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 상세 창 */
+.statusBar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.statusBar > .badges {
+  align-self: center;
+  margin-right: auto;
+}
+
+.info {
+  margin: 0 0 var(--sp-4);
+}
+
+.infoRow {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-1) 0;
+  font-size: var(--fs-sm);
+}
+
+.infoRow dt {
+  flex-shrink: 0;
+  width: 4rem;
+  color: var(--c-ink-2);
+}
+
+.infoRow dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.tel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--c-accent);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.section {
+  padding-top: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  border-top: 1px solid var(--c-line);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink-2);
+}
+
+.toner {
+  margin: 0 0 var(--sp-1);
+  font-weight: var(--fw-medium);
+}
+
+.content {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--sp-3);
+}
+
+/* 첨부 */
+.fileBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-right: auto;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  min-width: 0;
+}
+
+.fileThumb {
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--c-subtle);
+  overflow: hidden;
+}
+
+.fileThumb img,
+.fileThumb video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fileMeta {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  cursor: pointer;
+}
+
+.fileText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--fs-xs);
+}

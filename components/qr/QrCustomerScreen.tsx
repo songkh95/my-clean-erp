@@ -1,13 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { BookOpen, Camera, ChevronLeft, ChevronRight, Minus, Monitor, Package, Phone, Plus, Video, Wrench, X } from 'lucide-react'
+import { Bell, BookOpen, Camera, ChevronLeft, ChevronRight, Minus, Monitor, Package, Phone, Plus, Video, Wrench, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import InputField from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
 import { toast } from '@/components/ui/Toast'
-import { submitQrRequestAction, type QrCustomerView } from '@/app/actions/qrCustomer'
+import { getQrProgressAction, submitQrRequestAction, type QrCustomerView, type QrProgressItem } from '@/app/actions/qrCustomer'
+import QrProgressView from './QrProgressView'
 import { REQUEST_TYPE_LABEL, TONER_OPTIONS, type QrRequestType, type TonerColor } from '@/utils/qrCustomerText'
 import {
   MAX_PHOTOS,
@@ -23,7 +24,7 @@ import {
 import base from './QrStaffScreen.module.css'
 import styles from './QrCustomerScreen.module.css'
 
-type Mode = 'home' | QrRequestType | 'manual' | 'done'
+type Mode = 'home' | QrRequestType | 'manual' | 'progress' | 'done'
 
 type Done = { requestNo: string; type: QrRequestType; test: boolean; upload: UploadOutcome | null; fileCount: number }
 
@@ -48,6 +49,25 @@ export default function QrCustomerScreen({ view, preview = false }: { view: QrCu
   const [mode, setMode] = useState<Mode>('home')
   const [done, setDone] = useState<Done | null>(null)
   const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [progress, setProgress] = useState<{ open: number; items: QrProgressItem[] } | null>(null)
+  const progressCode = view.status === 'unknown' || view.status === 'retired' ? '' : view.code
+
+  const loadProgress = useCallback(async () => {
+    if (!progressCode) return
+    const res = await getQrProgressAction(progressCode)
+    if (res.ok) setProgress({ open: res.open, items: res.items })
+  }, [progressCode])
+
+  useEffect(() => {
+    if (!progressCode) return
+    let alive = true
+    getQrProgressAction(progressCode).then((res) => {
+      if (alive && res.ok) setProgress({ open: res.open, items: res.items })
+    })
+    return () => {
+      alive = false
+    }
+  }, [progressCode])
 
   // 휴대폰 뒤로 가기로 화면을 떠나지 않고 처음 화면으로 돌아오게
   useEffect(() => {
@@ -89,7 +109,9 @@ export default function QrCustomerScreen({ view, preview = false }: { view: QrCu
       ? company.name || '고객 요청'
       : mode === 'manual'
         ? '매뉴얼'
-        : REQUEST_TYPE_LABEL[mode]
+        : mode === 'progress'
+          ? '진행상황'
+          : REQUEST_TYPE_LABEL[mode]
 
   return (
     <div className={base.page}>
@@ -103,6 +125,17 @@ export default function QrCustomerScreen({ view, preview = false }: { view: QrCu
           <h1 className={base.title}>{title}</h1>
           <p className={base.subtitle}>QR {code}</p>
         </div>
+        {progress && mode !== 'progress' ? (
+          <button
+            type="button"
+            className={styles.bellBtn}
+            onClick={() => go('progress')}
+            aria-label={progress.open > 0 ? `진행상황, 진행 중 ${progress.open}건` : '진행상황'}
+          >
+            <Bell size="1.25em" strokeWidth={1.5} aria-hidden />
+            {progress.open > 0 ? <span className={styles.bellCount}>{progress.open}</span> : null}
+          </button>
+        ) : null}
       </header>
 
       {preview && <PreviewNote code={code} />}
@@ -136,6 +169,8 @@ export default function QrCustomerScreen({ view, preview = false }: { view: QrCu
           )}
         </>
       )}
+
+      {mode === 'progress' && progress && <QrProgressView code={code} items={progress.items} preview={preview} />}
 
       {mode === 'manual' && view.status === 'assigned' && (
         <section>
@@ -179,6 +214,7 @@ export default function QrCustomerScreen({ view, preview = false }: { view: QrCu
             // 폼에서 쌓인 기록은 비워 두고 완료 화면으로
             if (window.history.state?.qr) window.history.replaceState(null, '')
             setMode('done')
+            loadProgress()
             window.scrollTo(0, 0)
           }}
         />
@@ -190,7 +226,7 @@ export default function QrCustomerScreen({ view, preview = false }: { view: QrCu
           <p className={styles.doneLabel}>{done.test ? '시험 접수 번호' : '접수 번호'}</p>
           <p className={styles.doneNo}>{done.requestNo}</p>
           <p className={base.note}>
-            {REQUEST_TYPE_LABEL[done.type]}이 접수되었습니다. 담당자가 확인한 뒤 연락드립니다.
+            {REQUEST_TYPE_LABEL[done.type]}이 접수되었습니다. 담당자가 확인한 뒤 연락드립니다. 처리 상황은 오른쪽 위 알림 아이콘에서 볼 수 있습니다.
             {company.hours ? ` 영업시간(${company.hours}) 외에 접수한 요청은 다음 영업일에 확인합니다.` : ''}
           </p>
           {done.upload && done.upload.failed > 0 ? (

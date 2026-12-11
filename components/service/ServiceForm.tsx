@@ -35,6 +35,8 @@ interface Props {
   isOpen: boolean
   onClose: () => void
   onSuccess: () => void
+  /** 새로 저장한 일지 id (고객 요청과 일지를 잇는 데 씀) */
+  onSaved?: (logId: string) => void
   editData?: any
   logKind?: ServiceLogKind
 }
@@ -90,6 +92,7 @@ export default function ServiceForm({
   isOpen,
   onClose,
   onSuccess,
+  onSaved,
   editData,
   logKind = 'service',
 }: Props) {
@@ -508,6 +511,7 @@ export default function ServiceForm({
         const up = await uploadPendingServiceImages(logId, pendingImages)
         if (!up.ok) {
           toast.error(`일지는 저장했지만 이미지를 올리지 못했습니다: ${up.message}`)
+          if (logId) onSaved?.(String(logId))
           onSuccess()
           onClose()
           return
@@ -515,6 +519,7 @@ export default function ServiceForm({
       }
 
       toast(result.message || (editingId ? '수정되었습니다.' : '저장되었습니다.'))
+      if (logId) onSaved?.(String(logId))
       onSuccess()
       onClose()
     } finally {

@@ -324,3 +324,128 @@ a.manualTitle {
   text-underline-offset: 2px;
   cursor: pointer;
 }
+
+/* 진행상황 알림 아이콘 (머리 오른쪽) */
+.bellBtn {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: var(--sp-2);
+  border: none;
+  background: none;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+
+.bellCount {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1rem;
+  padding: 0 var(--sp-1);
+  border-radius: var(--radius-sm);
+  background: var(--c-accent);
+  color: var(--c-surface);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+  text-align: center;
+}
+
+/* 진행상황 목록 */
+.progressList {
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--c-line);
+}
+
+.progressItem {
+  border-bottom: 1px solid var(--c-line);
+}
+
+.progressRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3) 0;
+  border: none;
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.progressMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.progressTitle {
+  margin: 0;
+  font-weight: var(--fw-medium);
+}
+
+.progressSub {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  color: var(--c-ink-2);
+}
+
+.stage,
+.stageWait,
+.stageDone {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--c-accent);
+}
+
+.stageWait {
+  color: var(--c-warning);
+}
+
+.stageDone {
+  color: var(--c-success);
+}
+
+.progressCheck {
+  padding: 0 0 var(--sp-3);
+}
+
+.progressCheckRow {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.last4 {
+  width: 6rem;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressDetail {
+  padding: 0 0 var(--sp-3);
+}
+
+.progressMessage {
+  margin-bottom: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 2px solid var(--c-accent);
+  background: var(--c-subtle);
+}
+
+.progressMessage p {
+  margin: var(--sp-1) 0 0;
+  white-space: pre-line;
+}
