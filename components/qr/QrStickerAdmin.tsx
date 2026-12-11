@@ -28,9 +28,11 @@ import {
   type StorageUsage,
 } from '@/app/actions/qrTags'
 import { DEFAULT_QR_LABEL_FORMAT, QR_LABEL_FORMATS, findQrLabelFormat, qrTagUrl } from '@/utils/qrLabelFormats'
+import { DEFAULT_CONSENT_TEXT, DEFAULT_PRIVACY_TEXT } from '@/utils/qrCustomerText'
+import QrManualPanel from './QrManualPanel'
 import styles from './QrStickerAdmin.module.css'
 
-type TabId = 'tags' | 'settings'
+type TabId = 'tags' | 'manuals' | 'settings'
 type StatusFilter = 'all' | QrTagStatus
 
 const STATUS_LABEL: Record<QrTagStatus, { label: string; tone: BadgeTone }> = {
@@ -248,6 +250,7 @@ export default function QrStickerAdmin() {
         aria-label="QR 스티커 구역"
         items={[
           { id: 'tags', label: 'QR 목록' },
+          { id: 'manuals', label: '매뉴얼' },
           { id: 'settings', label: '설정' },
         ]}
         value={tab}
@@ -389,6 +392,8 @@ export default function QrStickerAdmin() {
         </>
       )}
 
+      {tab === 'manuals' && <QrManualPanel />}
+
       {tab === 'settings' && settings && (
         <QrSettingsPanel
           key={JSON.stringify(settings)}
@@ -512,6 +517,10 @@ function QrSettingsPanel({
     dbLimitMb: String(initial.dbLimitMb),
     retainDaysAfterDone: String(initial.retainDaysAfterDone),
     retainDaysMax: String(initial.retainDaysMax),
+    businessHours: initial.businessHours,
+    // 비어 있으면 기본 초안을 넣어 두고 고쳐 쓰게 한다
+    consentText: initial.consentText || DEFAULT_CONSENT_TEXT,
+    privacyText: initial.privacyText || DEFAULT_PRIVACY_TEXT,
   }))
   const [saving, setSaving] = useState(false)
   const [origin] = useState(() => (typeof window === 'undefined' ? '' : window.location.origin))
@@ -539,6 +548,9 @@ function QrSettingsPanel({
       dbLimitMb: Number(form.dbLimitMb),
       retainDaysAfterDone: Number(form.retainDaysAfterDone),
       retainDaysMax: Number(form.retainDaysMax),
+      businessHours: form.businessHours,
+      consentText: form.consentText,
+      privacyText: form.privacyText,
     })
     setSaving(false)
     if (!res.ok) {
@@ -574,6 +586,43 @@ function QrSettingsPanel({
           <InputField label="회사명" value={form.labelTitle} onChange={set('labelTitle')} />
           <InputField label="고객센터 전화" placeholder="예: 02-123-4567" value={form.labelPhone} onChange={set('labelPhone')} />
           <InputField label="안내 문구" value={form.labelNote} onChange={set('labelNote')} />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>고객 화면</h2>
+        <div className={styles.narrow}>
+          <InputField
+            label="영업시간"
+            placeholder="예: 평일 09:00~18:00"
+            value={form.businessHours}
+            maxLength={100}
+            onChange={set('businessHours')}
+            hint="고객 화면 바닥글과 접수 완료 화면에 보입니다."
+          />
+          <InputField
+            as="textarea"
+            rows={5}
+            label="개인정보 수집·이용 동의 문구"
+            value={form.consentText}
+            maxLength={2000}
+            onChange={set('consentText')}
+            hint="요청 입력 화면의 동의 칸 위에 보입니다."
+          />
+          <InputField
+            as="textarea"
+            rows={10}
+            label="개인정보 처리방침"
+            value={form.privacyText}
+            maxLength={10000}
+            onChange={set('privacyText')}
+            hint="고객 화면의 [개인정보 처리방침]에 보입니다."
+          />
+          {!initial.consentText || !initial.privacyText ? (
+            <p className={styles.warnText}>
+              기본 초안이 들어 있습니다. 실제 고객에게 공개하기 전에 회사에서 내용을 확인하고 저장하세요.
+            </p>
+          ) : null}
         </div>
       </section>
 

@@ -1,0 +1,326 @@
+/* 고객 문의 화면 (/q/[코드], 로그인 안 함). 틀은 QrStaffScreen.module.css, 여기는 고객 화면에만 쓰는 것 — 토큰만 사용 */
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: calc(var(--sp-2) * -1);
+  padding: var(--sp-2);
+  border: none;
+  background: none;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+
+.small {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--c-ink-3);
+}
+
+.inlineLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* 요청 종류 목록: 박스 대신 hairline 줄 */
+.menu {
+  border-top: 1px solid var(--c-line);
+}
+
+.menuRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-4) 0;
+  border: none;
+  border-bottom: 1px solid var(--c-line);
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuRow:active {
+  background: var(--c-subtle);
+}
+
+.menuIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--c-accent);
+}
+
+.menuText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.menuLabel {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
+}
+
+.menuHint {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+}
+
+.menuChevron {
+  flex-shrink: 0;
+  color: var(--c-ink-3);
+}
+
+/* 매뉴얼 */
+.manuals {
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--c-line);
+}
+
+.manual {
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.manualTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  color: var(--c-ink);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+}
+
+a.manualTitle {
+  color: var(--c-accent);
+}
+
+.manualBody {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+  white-space: pre-line;
+}
+
+/* 요청 입력 */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink-2);
+}
+
+.error {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--c-danger);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--c-accent);
+}
+
+.tonerList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--c-line);
+}
+
+.tonerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 3rem;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.qty {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.qtyBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  cursor: pointer;
+}
+
+.qtyValue {
+  min-width: 2.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.attachBtns {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thumb {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--c-subtle);
+}
+
+.thumb img,
+.thumb video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbRemove {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  display: inline-flex;
+  padding: var(--sp-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  cursor: pointer;
+}
+
+.consentText {
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-subtle);
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+  white-space: pre-line;
+}
+
+/* 봇 거르기 칸: 화면 밖으로 */
+.trap {
+  position: absolute;
+  left: -100vw;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* 접수 완료 */
+.doneLabel {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+}
+
+.doneNo {
+  margin: var(--sp-1) 0 var(--sp-4);
+  font-family: var(--font-heading);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.callBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--radius-sm);
+  background: var(--c-accent);
+  color: var(--c-surface);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+}
+
+.privacy {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+  white-space: pre-line;
+}
+
+/* 바닥글 */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: var(--sp-8);
+  padding: var(--sp-4) 0 var(--sp-6);
+  border-top: 1px solid var(--c-line);
+  font-size: var(--fs-xs);
+  color: var(--c-ink-3);
+}
+
+.footerName {
+  font-weight: var(--fw-medium);
+  color: var(--c-ink-2);
+}
+
+.footerLink {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--c-ink-2);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

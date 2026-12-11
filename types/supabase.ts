@@ -270,6 +270,7 @@ export type Database = {
       }
       customer_request_files: {
         Row: {
+          uploaded_at: string | null
           created_at: string
           deleted_at: string | null
           downloaded_at: string | null
@@ -286,6 +287,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          uploaded_at?: string | null
           created_at?: string
           deleted_at?: string | null
           downloaded_at?: string | null
@@ -301,6 +303,7 @@ export type Database = {
           storage_path: string
         }
         Update: {
+          uploaded_at?: string | null
           created_at?: string
           deleted_at?: string | null
           downloaded_at?: string | null
@@ -334,6 +337,9 @@ export type Database = {
       }
       customer_requests: {
         Row: {
+          company_name: string | null
+          is_test: boolean
+          upload_token: string
           assignee_id: string | null
           client_id: string | null
           client_name: string | null
@@ -363,6 +369,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          company_name?: string | null
+          is_test?: boolean
+          upload_token?: string
           assignee_id?: string | null
           client_id?: string | null
           client_name?: string | null
@@ -391,6 +400,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_name?: string | null
+          is_test?: boolean
+          upload_token?: string
           assignee_id?: string | null
           client_id?: string | null
           client_name?: string | null
@@ -857,8 +869,59 @@ export type Database = {
           },
         ]
       }
+      qr_manuals: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          model_name: string | null
+          organization_id: string
+          sort_order: number
+          title: string
+          updated_at: string
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          model_name?: string | null
+          organization_id: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          model_name?: string | null
+          organization_id?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qr_manuals_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       qr_settings: {
         Row: {
+          business_hours: string | null
+          consent_text: string | null
+          privacy_text: string | null
           attachment_cap_mb: number
           base_url: string | null
           db_limit_mb: number
@@ -872,6 +935,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          business_hours?: string | null
+          consent_text?: string | null
+          privacy_text?: string | null
           attachment_cap_mb?: number
           base_url?: string | null
           db_limit_mb?: number
@@ -884,6 +950,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          business_hours?: string | null
+          consent_text?: string | null
+          privacy_text?: string | null
           attachment_cap_mb?: number
           base_url?: string | null
           db_limit_mb?: number
@@ -1675,6 +1744,38 @@ export type Database = {
     }
     Functions: {
       get_storage_usage: { Args: never; Returns: Json }
+      qr_confirm_upload: {
+        Args: { p_file_id: string; p_token: string }
+        Returns: boolean
+      }
+      qr_lookup: { Args: { p_code: string }; Returns: Json }
+      qr_request_upload: {
+        Args: {
+          p_request_id: string
+          p_token: string
+          p_kind: string
+          p_size: number
+          p_ext: string
+          p_duration?: number
+        }
+        Returns: Json
+      }
+      qr_submit_request: {
+        Args: {
+          p_code: string
+          p_type: string
+          p_toner: Json
+          p_name: string
+          p_phone: string
+          p_content: string
+          p_company: string
+          p_consent: boolean
+          p_key: string
+          p_test?: boolean
+        }
+        Returns: Json
+      }
+      qr_upload_slot_ok: { Args: { p_path: string }; Returns: boolean }
       assign_qr_tag: {
         Args: {
           p_code: string

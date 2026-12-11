@@ -174,3 +174,20 @@
   color: var(--c-ink-3);
   word-break: break-all;
 }
+
+/* 제목 줄 오른쪽에 버튼이 있는 구역 (매뉴얼) */
+.sectionHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.sectionHead .sectionTitle {
+  margin: 0;
+  padding: 0;
+  border: none;
+}

@@ -36,6 +36,10 @@ export type QrSettings = {
   dbLimitMb: number
   retainDaysAfterDone: number
   retainDaysMax: number
+  businessHours: string
+  /** 비우면 기본 문구 (utils/qrCustomerText.ts) */
+  consentText: string
+  privacyText: string
 }
 
 export type StorageUsage = {
@@ -77,6 +81,9 @@ async function loadSettings(supabase: Supabase, orgId: string): Promise<QrSettin
     dbLimitMb: row?.db_limit_mb ?? 500,
     retainDaysAfterDone: row?.retain_days_after_done ?? 7,
     retainDaysMax: row?.retain_days_max ?? 30,
+    businessHours: row?.business_hours ?? '',
+    consentText: row?.consent_text ?? '',
+    privacyText: row?.privacy_text ?? '',
   }
 }
 
@@ -228,6 +235,9 @@ export async function saveQrSettingsAction(input: QrSettings): Promise<{ ok: tru
       db_limit_mb: int(input.dbLimitMb, 100, 10000000, 'DB 한도'),
       retain_days_after_done: int(input.retainDaysAfterDone, 1, 365, '완료 후 보관 일수'),
       retain_days_max: int(input.retainDaysMax, 1, 365, '최대 보관 일수'),
+      business_hours: (input.businessHours ?? '').trim().slice(0, 100) || null,
+      consent_text: (input.consentText ?? '').trim().slice(0, 2000) || null,
+      privacy_text: (input.privacyText ?? '').trim().slice(0, 10000) || null,
       updated_at: new Date().toISOString(),
     }
     if (row.retain_days_after_done > row.retain_days_max) {
