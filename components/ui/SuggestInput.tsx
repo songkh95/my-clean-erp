@@ -56,9 +56,11 @@ export default function SuggestInput({
 
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={inputId}>{label}</label>
+      {/* useId 값이 첫 화면에서 서버와 어긋날 때가 있어(화면 데이터 도착 순서에 따른 Next.js 개발 서버 현상) 경고를 끈다. 어긋나도 label과 입력칸은 서버 값을 함께 써서 짝이 맞는다 */}
+      <label className={styles.label} htmlFor={inputId} suppressHydrationWarning>{label}</label>
       <input
         id={inputId}
+        suppressHydrationWarning
         {...props}
         className={cx(styles.control, styles.controlBox, className)}
         style={style}
