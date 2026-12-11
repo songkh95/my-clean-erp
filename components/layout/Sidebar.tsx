@@ -53,6 +53,7 @@ const NAV_ITEMS: NavItem[] = [
       { name: '서비스 일지', path: '/service' },
       { name: '판매_출장일지', path: '/service/sales-trip' },
       { name: '단기 렌탈', path: '/service/short-rental' },
+      { name: 'QR 스티커', path: '/service/qr-stickers' },
     ],
   },
   { name: '견적서', path: '/quotes', icon: FileText },

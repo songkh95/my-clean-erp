@@ -18,7 +18,8 @@ function isAuthShellPath(pathname: string | null) {
     pathname === '/signup' ||
     pathname.startsWith('/auth/') ||
     pathname === '/m' ||
-    pathname.startsWith('/m/')
+    pathname.startsWith('/m/') ||
+    pathname === '/service/qr-stickers/print'
   )
 }
 

@@ -268,6 +268,187 @@ export type Database = {
           },
         ]
       }
+      customer_request_files: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          downloaded_at: string | null
+          downloaded_by: string | null
+          duration_sec: number | null
+          expires_at: string
+          file_name: string | null
+          id: string
+          kind: string
+          organization_id: string
+          request_id: string
+          size_bytes: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          downloaded_at?: string | null
+          downloaded_by?: string | null
+          duration_sec?: number | null
+          expires_at: string
+          file_name?: string | null
+          id?: string
+          kind: string
+          organization_id: string
+          request_id: string
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          downloaded_at?: string | null
+          downloaded_by?: string | null
+          duration_sec?: number | null
+          expires_at?: string
+          file_name?: string | null
+          id?: string
+          kind?: string
+          organization_id?: string
+          request_id?: string
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_request_files_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_request_files_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "customer_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_requests: {
+        Row: {
+          assignee_id: string | null
+          client_id: string | null
+          client_name: string | null
+          consent_at: string | null
+          content: string | null
+          created_at: string
+          customer_message: string | null
+          done_at: string | null
+          id: string
+          idempotency_key: string | null
+          install_location: string | null
+          internal_memo: string | null
+          inventory_id: string | null
+          machine_label: string | null
+          organization_id: string
+          qr_code: string | null
+          request_no: string
+          request_type: string
+          requester_name: string | null
+          requester_phone: string | null
+          scheduled_date: string | null
+          service_log_id: string | null
+          status: string
+          status_changed_at: string
+          toner_items: Json | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignee_id?: string | null
+          client_id?: string | null
+          client_name?: string | null
+          consent_at?: string | null
+          content?: string | null
+          created_at?: string
+          customer_message?: string | null
+          done_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          install_location?: string | null
+          internal_memo?: string | null
+          inventory_id?: string | null
+          machine_label?: string | null
+          organization_id: string
+          qr_code?: string | null
+          request_no: string
+          request_type: string
+          requester_name?: string | null
+          requester_phone?: string | null
+          scheduled_date?: string | null
+          service_log_id?: string | null
+          status?: string
+          status_changed_at?: string
+          toner_items?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          assignee_id?: string | null
+          client_id?: string | null
+          client_name?: string | null
+          consent_at?: string | null
+          content?: string | null
+          created_at?: string
+          customer_message?: string | null
+          done_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          install_location?: string | null
+          internal_memo?: string | null
+          inventory_id?: string | null
+          machine_label?: string | null
+          organization_id?: string
+          qr_code?: string | null
+          request_no?: string
+          request_type?: string
+          requester_name?: string | null
+          requester_phone?: string | null
+          scheduled_date?: string | null
+          service_log_id?: string | null
+          status?: string
+          status_changed_at?: string
+          toner_items?: Json | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_requests_inventory_id_fkey"
+            columns: ["inventory_id"]
+            isOneToOne: false
+            referencedRelation: "inventory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_requests_service_log_id_fkey"
+            columns: ["service_log_id"]
+            isOneToOne: false
+            referencedRelation: "service_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dashboard_todos: {
         Row: {
           created_at: string
@@ -329,8 +510,13 @@ export type Database = {
           initial_count_bw_a3: number | null
           initial_count_col: number | null
           initial_count_col_a3: number | null
+          initial_toner_cost: number | null
+          install_location: string | null
+          ip_address: string | null
           is_deleted: boolean
           last_status_updated_at: string | null
+          location_updated_at: string | null
+          location_updated_by: string | null
           memo: string | null
           model_name: string
           organization_id: string
@@ -344,10 +530,9 @@ export type Database = {
           product_condition: string | null
           purchase_date: string | null
           purchase_price: number | null
-          initial_toner_cost: number | null
-          setup_cost: number | null
           sale_price: number | null
           serial_number: string
+          setup_cost: number | null
           status: string
           type: string
         }
@@ -370,8 +555,13 @@ export type Database = {
           initial_count_bw_a3?: number | null
           initial_count_col?: number | null
           initial_count_col_a3?: number | null
+          initial_toner_cost?: number | null
+          install_location?: string | null
+          ip_address?: string | null
           is_deleted?: boolean
           last_status_updated_at?: string | null
+          location_updated_at?: string | null
+          location_updated_by?: string | null
           memo?: string | null
           model_name: string
           organization_id: string
@@ -385,10 +575,9 @@ export type Database = {
           product_condition?: string | null
           purchase_date?: string | null
           purchase_price?: number | null
-          initial_toner_cost?: number | null
-          setup_cost?: number | null
           sale_price?: number | null
           serial_number: string
+          setup_cost?: number | null
           status?: string
           type: string
         }
@@ -411,8 +600,13 @@ export type Database = {
           initial_count_bw_a3?: number | null
           initial_count_col?: number | null
           initial_count_col_a3?: number | null
+          initial_toner_cost?: number | null
+          install_location?: string | null
+          ip_address?: string | null
           is_deleted?: boolean
           last_status_updated_at?: string | null
+          location_updated_at?: string | null
+          location_updated_by?: string | null
           memo?: string | null
           model_name?: string
           organization_id?: string
@@ -426,10 +620,9 @@ export type Database = {
           product_condition?: string | null
           purchase_date?: string | null
           purchase_price?: number | null
-          initial_toner_cost?: number | null
-          setup_cost?: number | null
           sale_price?: number | null
           serial_number?: string
+          setup_cost?: number | null
           status?: string
           type?: string
         }
@@ -657,6 +850,218 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qr_settings: {
+        Row: {
+          attachment_cap_mb: number
+          base_url: string | null
+          db_limit_mb: number
+          label_note: string
+          label_phone: string | null
+          label_title: string | null
+          organization_id: string
+          retain_days_after_done: number
+          retain_days_max: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachment_cap_mb?: number
+          base_url?: string | null
+          db_limit_mb?: number
+          label_note?: string
+          label_phone?: string | null
+          label_title?: string | null
+          organization_id: string
+          retain_days_after_done?: number
+          retain_days_max?: number
+          updated_at?: string
+        }
+        Update: {
+          attachment_cap_mb?: number
+          base_url?: string | null
+          db_limit_mb?: number
+          label_note?: string
+          label_phone?: string | null
+          label_title?: string | null
+          organization_id?: string
+          retain_days_after_done?: number
+          retain_days_max?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qr_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qr_tag_batches: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          label_format: string
+          organization_id: string
+          tag_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label_format: string
+          organization_id: string
+          tag_count: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label_format?: string
+          organization_id?: string
+          tag_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qr_tag_batches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qr_tag_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          from_inventory_id: string | null
+          id: string
+          organization_id: string
+          reason: string | null
+          tag_id: string
+          to_inventory_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          from_inventory_id?: string | null
+          id?: string
+          organization_id: string
+          reason?: string | null
+          tag_id: string
+          to_inventory_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          from_inventory_id?: string | null
+          id?: string
+          organization_id?: string
+          reason?: string | null
+          tag_id?: string
+          to_inventory_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qr_tag_events_from_inventory_id_fkey"
+            columns: ["from_inventory_id"]
+            isOneToOne: false
+            referencedRelation: "inventory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qr_tag_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qr_tag_events_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "qr_tags"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qr_tag_events_to_inventory_id_fkey"
+            columns: ["to_inventory_id"]
+            isOneToOne: false
+            referencedRelation: "inventory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qr_tags: {
+        Row: {
+          assigned_at: string | null
+          assigned_by: string | null
+          batch_id: string | null
+          code: string
+          created_at: string
+          id: string
+          inventory_id: string | null
+          last_scanned_at: string | null
+          organization_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          batch_id?: string | null
+          code: string
+          created_at?: string
+          id?: string
+          inventory_id?: string | null
+          last_scanned_at?: string | null
+          organization_id: string
+          status?: string
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_by?: string | null
+          batch_id?: string | null
+          code?: string
+          created_at?: string
+          id?: string
+          inventory_id?: string | null
+          last_scanned_at?: string | null
+          organization_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qr_tags_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "qr_tag_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qr_tags_inventory_id_fkey"
+            columns: ["inventory_id"]
+            isOneToOne: false
+            referencedRelation: "inventory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qr_tags_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -1269,6 +1674,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_storage_usage: { Args: never; Returns: Json }
+      create_qr_batch: {
+        Args: { p_count: number; p_label_format: string }
+        Returns: string
+      }
       adjust_consumable_stock: {
         Args: { p_delta: number; p_id: string }
         Returns: number
