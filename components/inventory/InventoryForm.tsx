@@ -23,6 +23,14 @@ interface Props {
   overlayZIndex?: number
 }
 
+const IP_RE = /^((25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)$/
+
+/** IP 주소 형식 검사 (빈 값은 통과) */
+function ipAddressError(ip: string) {
+  const v = ip.trim()
+  return v && !IP_RE.test(v) ? 'IP 주소 형식이 올바르지 않습니다. 예: 192.168.0.25' : ''
+}
+
 interface InventoryFormState {
   type: string
   category: string
@@ -33,6 +41,8 @@ interface InventoryFormState {
   status: string
   client_id: string
   department: string
+  install_location: string
+  ip_address: string
   purchase_date: string
   purchase_price: number
   setup_cost: number | ''
@@ -70,6 +80,8 @@ function buildInitialInventoryForm(): InventoryFormState {
     status: s.defaultStatus,
     client_id: '',
     department: '',
+    install_location: '',
+    ip_address: '',
     purchase_date: new Date().toISOString().split('T')[0],
     purchase_price: 0,
     setup_cost: '' as number | '',
@@ -168,6 +180,8 @@ export default function InventoryForm({ isOpen, onClose, onSuccess, editData, ov
           ...initialData,
           ...restData,
           client_id: editData.client_id || '',
+          install_location: editData.install_location || '',
+          ip_address: editData.ip_address || '',
           model_name: toMachineModelName(String(editData.model_name || restData.model_name || '')),
           // 매입일이 없으면 빈 값으로 두거나 오늘 날짜로 채움
           purchase_date: editData.purchase_date || '',
@@ -284,6 +298,8 @@ export default function InventoryForm({ isOpen, onClose, onSuccess, editData, ov
         ...formData, 
         model_name: toMachineModelName(formData.model_name),
         client_id: formData.client_id || null,
+        install_location: formData.install_location.trim() || null,
+        ip_address: formData.ip_address.trim() || null,
         // 빈 문자열일 경우 null로 처리하여 DB 에러 방지
         purchase_date: formData.purchase_date === '' ? null : formData.purchase_date,
         purchase_price: Number(formData.purchase_price) || 0,
@@ -574,6 +590,22 @@ export default function InventoryForm({ isOpen, onClose, onSuccess, editData, ov
             value={formData.department}
             onChange={(e) => setFormData({ ...formData, department: e.target.value })}
           />
+          <div className={styles.grid2}>
+            <InputField
+              label="설치 위치"
+              placeholder="예: 본관 2층 경리팀"
+              value={formData.install_location}
+              onChange={(e) => setFormData({ ...formData, install_location: e.target.value })}
+            />
+            <InputField
+              label="IP 주소"
+              inputMode="decimal"
+              placeholder="예: 192.168.0.25"
+              value={formData.ip_address}
+              onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
+              error={ipAddressError(formData.ip_address) || undefined}
+            />
+          </div>
 
           <div className={styles.highlightBox}>
             <div className={styles.sectionTitle}>🔢 초기 카운터</div>
@@ -589,7 +621,7 @@ export default function InventoryForm({ isOpen, onClose, onSuccess, editData, ov
           <InputField label="비고" as="textarea" value={formData.memo} onChange={e => setFormData({ ...formData, memo: e.target.value })} style={{ height: '80px' }} />
           <div className={styles.footer}>
             <Button variant="danger" onClick={onClose}>취소</Button>
-            <Button variant="primary" type="submit" disabled={loading}>저장하기</Button>
+            <Button variant="primary" type="submit" disabled={loading || !!ipAddressError(formData.ip_address)}>저장하기</Button>
           </div>
         </form>
       </div>

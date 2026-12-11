@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, MapPin, Search } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import InputField from '@/components/ui/Input'
@@ -23,11 +23,26 @@ type Step = 'client' | 'machine' | 'form' | 'done'
 
 type Consumable = Awaited<ReturnType<typeof getConsumablesAction>>[number]
 
-type Machine = {
+export type MobileLogMachine = {
   id: string
   model_name: string
   serial_number?: string | null
   department?: string | null
+}
+
+type Machine = MobileLogMachine
+
+type Props = {
+  /** 머리 제목 (기본: 현장 일지) */
+  title?: string
+  /** 머리 오른쪽 동작 (QR 화면의 메뉴 등) */
+  headerAction?: ReactNode
+  /** 머리 아래에 끼워 넣을 내용 (QR 기계 정보 등) */
+  topSlot?: ReactNode
+  /** 주면 기기를 골랐을 때 일지 대신 이 함수를 부른다 (QR 연결). 「기기 지정 안 함」은 숨긴다 */
+  onPickMachine?: (client: MobileLogClient, machine: Machine) => void
+  /** 이 거래처·기기가 미리 선택된 일지 작성 화면으로 시작 (연결된 QR) */
+  preset?: { clientId: string; machineId: string }
 }
 
 type GeoState =
@@ -82,7 +97,7 @@ function emptyForm(defaultStatus: string, defaultServiceType: string, managerId:
   }
 }
 
-export default function MobileServiceLog() {
+export default function MobileServiceLog({ title = '현장 일지', headerAction, topSlot, onPickMachine, preset }: Props = {}) {
   const { settings } = useAppSettings()
   const confirm = useConfirm()
   const serviceTypes =
@@ -113,6 +128,8 @@ export default function MobileServiceLog() {
   const [saving, setSaving] = useState(false)
   const [savedMessage, setSavedMessage] = useState('')
   const submittingRef = useRef(false)
+  // 첫 화면을 정할 때 한 번만 쓰는 값
+  const presetRef = useRef(preset)
 
   // 첫 데이터
   useEffect(() => {
@@ -135,6 +152,17 @@ export default function MobileServiceLog() {
           service_type: s.defaultServiceType || f.service_type,
           manager_id: f.manager_id || boot.myId,
         }))
+        // 연결된 QR: 그 거래처·기기를 고른 상태로 바로 일지 작성
+        const preset = presetRef.current
+        const presetClient = preset ? boot.clients.find((c) => c.id === preset.clientId) : undefined
+        if (preset && presetClient) {
+          const list = ((await getClientMachinesAction(presetClient.id, preset.machineId)) || []) as Machine[]
+          if (cancelled) return
+          setClient(presetClient)
+          setMachines(list)
+          setMachine(list.find((m) => m.id === preset.machineId) ?? null)
+          setStep('form')
+        }
       }
       setConsumables(cons || [])
       setBooting(false)
@@ -224,12 +252,17 @@ export default function MobileServiceLog() {
     setMachinesLoading(false)
 
     const bySerial = serial ? list.find((m) => String(m.serial_number || '') === serial) : undefined
-    if (bySerial) return pickMachine(bySerial)
-    if (list.length === 1) return pickMachine(list[0])
-    if (list.length === 0) return pickMachine(null)
+    if (bySerial) return pickMachine(bySerial, c)
+    if (list.length === 1) return pickMachine(list[0], c)
+    // QR 연결은 기기가 있어야 하므로 기기 단계에 머문다
+    if (list.length === 0 && !onPickMachine) return pickMachine(null)
   }
 
-  const pickMachine = (m: Machine | null) => {
+  const pickMachine = (m: Machine | null, forClient: MobileLogClient | null = client) => {
+    if (onPickMachine) {
+      if (m && forClient) onPickMachine(forClient, m)
+      return
+    }
     setMachine(m)
     setStep('form')
     window.scrollTo(0, 0)
@@ -353,8 +386,8 @@ export default function MobileServiceLog() {
   }
 
   const stepTitle: Record<Step, string> = {
-    client: '거래처 선택',
-    machine: '기기 선택',
+    client: onPickMachine ? '연결할 거래처 선택' : '거래처 선택',
+    machine: onPickMachine ? '연결할 기기 선택' : '기기 선택',
     form: '일지 작성',
     done: '저장 완료',
   }
@@ -368,10 +401,13 @@ export default function MobileServiceLog() {
           </Button>
         ) : null}
         <div className={styles.headerText}>
-          <h1 className={styles.title}>현장 일지</h1>
+          <h1 className={styles.title}>{title}</h1>
           <p className={styles.subtitle}>{stepTitle[step]}</p>
         </div>
+        {headerAction}
       </header>
+
+      {topSlot}
 
       {booting ? <p className={styles.empty}>불러오는 중…</p> : null}
       {!booting && bootError ? <p className={styles.error}>{bootError}</p> : null}
@@ -451,13 +487,21 @@ export default function MobileServiceLog() {
                   </button>
                 </li>
               ))}
-              <li>
-                <button type="button" className={styles.row} onClick={() => pickMachine(null)}>
-                  <span className={styles.rowMain}>
-                    <span className={styles.rowNameMuted}>기기 지정 안 함 (일반 방문)</span>
-                  </span>
-                </button>
-              </li>
+              {onPickMachine ? (
+                machines.length === 0 ? (
+                  <li>
+                    <p className={styles.note}>이 거래처에 설치된 기기가 없습니다. 재고에서 설치 처리한 뒤 연결하세요.</p>
+                  </li>
+                ) : null
+              ) : (
+                <li>
+                  <button type="button" className={styles.row} onClick={() => pickMachine(null)}>
+                    <span className={styles.rowMain}>
+                      <span className={styles.rowNameMuted}>기기 지정 안 함 (일반 방문)</span>
+                    </span>
+                  </button>
+                </li>
+              )}
             </ul>
           )}
         </section>

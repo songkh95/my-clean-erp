@@ -9,7 +9,7 @@ import { ToastViewport } from "@/components/ui/Toast"
 import { APP_SETTINGS_STORAGE_KEY } from "@/utils/appSettings"
 import { BODY_FONTS, HEADING_FONTS, buildDisplayBootScript } from "@/utils/displaySettings"
 
-/** 사이드바·헤더 없이 그리는 화면: 로그인·가입, 모바일 현장 화면(/m) */
+/** 사이드바·헤더 없이 그리는 화면: 로그인·가입, 모바일 현장 화면(/m), QR 스티커 주소(/q), 라벨 인쇄 */
 function isAuthShellPath(pathname: string | null) {
   if (!pathname) return false
   return (
@@ -19,7 +19,8 @@ function isAuthShellPath(pathname: string | null) {
     pathname.startsWith('/auth/') ||
     pathname === '/m' ||
     pathname.startsWith('/m/') ||
-    pathname === '/service/qr-stickers/print'
+    pathname === '/service/qr-stickers/print' ||
+    pathname.startsWith('/q/')
   )
 }
 

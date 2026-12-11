@@ -388,3 +388,24 @@
   }
 }
 
+
+/* QR 스티커 연결 표시 (docs/QR_STICKER_PLAN.md 3.9) */
+.qrFilter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+}
+
+.qrBadge {
+  margin-left: var(--sp-2);
+}
+
+.assetNote {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+  font-variant-numeric: tabular-nums;
+}

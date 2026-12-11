@@ -298,3 +298,151 @@ export async function setQrTagRetiredAction(input: { tagIds: string[]; retired: 
   }
   return { ok: true, count: changed.length }
 }
+
+// ── 2단계: 직원 스캔으로 기계 연결 (계획 3.3, 3.6) ──────────────────────
+
+const IP_RE = /^((25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)$/
+const CODE_RE = /^[2-9A-HJKMNP-Z]{6}$/
+
+/** IP 주소 형식 검사 (빈 값은 통과) */
+function ipError(ip: string) {
+  const v = ip.trim()
+  return v && !IP_RE.test(v) ? 'IP 주소 형식이 올바르지 않습니다. 예: 192.168.0.25' : ''
+}
+
+export type MachineNote = {
+  inventoryId: string
+  clientId: string | null
+  clientName: string
+  modelName: string
+  serial: string
+  department: string
+  status: string
+  installLocation: string
+  ipAddress: string
+  memo: string
+  locationUpdatedAt: string | null
+  /** 이 기계에 연결된 다른 QR 코드 */
+  otherCodes: string[]
+}
+
+async function loadMachineNote(supabase: Supabase, inventoryId: string, excludeCode?: string): Promise<MachineNote | null> {
+  const { data: inv } = await supabase
+    .from('inventory')
+    .select('id, client_id, model_name, serial_number, department, status, install_location, ip_address, memo, location_updated_at, is_deleted')
+    .eq('id', inventoryId)
+    .maybeSingle()
+  if (!inv || inv.is_deleted) return null
+  const [{ data: client }, { data: tags }] = await Promise.all([
+    inv.client_id ? supabase.from('clients').select('name').eq('id', inv.client_id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from('qr_tags').select('code').eq('inventory_id', inventoryId).eq('status', 'assigned'),
+  ])
+  return {
+    inventoryId: inv.id,
+    clientId: inv.client_id,
+    clientName: client?.name ?? '',
+    modelName: inv.model_name ?? '',
+    serial: inv.serial_number ?? '',
+    department: inv.department ?? '',
+    status: inv.status ?? '',
+    installLocation: inv.install_location ?? '',
+    ipAddress: inv.ip_address ?? '',
+    memo: inv.memo ?? '',
+    locationUpdatedAt: inv.location_updated_at,
+    otherCodes: (tags ?? []).map((t) => t.code).filter((c) => c !== excludeCode),
+  }
+}
+
+export type QrScanResult =
+  | { kind: 'guest' }
+  | { kind: 'unknown' }
+  | { kind: 'staff'; code: string; tagId: string; status: QrTagStatus; machine: MachineNote | null; machineMissing: boolean }
+
+/**
+ * `/q/[코드]` 첫 화면. 로그인한 우리 조직 직원이면 QR 상태와 기계 정보를, 아니면 guest를 돌려준다.
+ * 다른 조직의 QR은 RLS로 보이지 않으므로 unknown이 된다.
+ */
+export async function getQrScanAction(rawCode: string): Promise<QrScanResult> {
+  const code = rawCode.trim().toUpperCase()
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { kind: 'guest' }
+  if (!CODE_RE.test(code)) return { kind: 'unknown' }
+
+  const { data: tag } = await supabase.from('qr_tags').select('id, code, status, inventory_id').eq('code', code).maybeSingle()
+  if (!tag) return { kind: 'unknown' }
+
+  await supabase.from('qr_tags').update({ last_scanned_at: new Date().toISOString() }).eq('id', tag.id)
+
+  const machine = tag.inventory_id ? await loadMachineNote(supabase, tag.inventory_id, code) : null
+  return {
+    kind: 'staff',
+    code,
+    tagId: tag.id,
+    status: tag.status as QrTagStatus,
+    machine,
+    machineMissing: tag.status === 'assigned' && !machine,
+  }
+}
+
+/** 연결 전에 고른 기계의 메모와 이미 연결된 QR을 보여주기 위해 */
+export async function getMachineNoteAction(input: { inventoryId: string; excludeCode?: string }): Promise<{ ok: true; machine: MachineNote } | Fail> {
+  const ctx = await getOrgContext()
+  if ('error' in ctx) return { ok: false, message: ctx.error ?? '오류' }
+  const machine = await loadMachineNote(ctx.supabase, input.inventoryId, input.excludeCode)
+  if (!machine) return { ok: false, message: '기계를 찾을 수 없습니다.' }
+  return { ok: true, machine }
+}
+
+export async function assignQrTagAction(input: {
+  code: string
+  inventoryId: string
+  installLocation: string
+  ipAddress: string
+  memo: string
+  reason?: string
+}): Promise<{ ok: true } | Fail> {
+  const err = ipError(input.ipAddress)
+  if (err) return { ok: false, message: err }
+  const ctx = await getOrgContext()
+  if ('error' in ctx) return { ok: false, message: ctx.error ?? '오류' }
+  const { error } = await ctx.supabase.rpc('assign_qr_tag', {
+    p_code: input.code,
+    p_inventory_id: input.inventoryId,
+    p_install_location: input.installLocation,
+    p_ip_address: input.ipAddress,
+    p_memo: input.memo,
+    p_reason: input.reason ?? '',
+  })
+  if (error) return { ok: false, message: error.message }
+  return { ok: true }
+}
+
+export async function updateMachineNoteAction(input: {
+  inventoryId: string
+  installLocation: string
+  ipAddress: string
+  memo: string
+}): Promise<{ ok: true } | Fail> {
+  const err = ipError(input.ipAddress)
+  if (err) return { ok: false, message: err }
+  const ctx = await getOrgContext()
+  if ('error' in ctx) return { ok: false, message: ctx.error ?? '오류' }
+  const { data, error } = await ctx.supabase
+    .from('inventory')
+    .update({
+      install_location: input.installLocation.trim() || null,
+      ip_address: input.ipAddress.trim() || null,
+      memo: input.memo.trim() || null,
+      location_updated_at: new Date().toISOString(),
+      location_updated_by: ctx.userId,
+    })
+    .eq('id', input.inventoryId)
+    .eq('organization_id', ctx.orgId)
+    .select('id')
+  if (error) return { ok: false, message: error.message }
+  if (!data || data.length === 0) return { ok: false, message: '기계를 찾을 수 없습니다.' }
+  return { ok: true }
+}

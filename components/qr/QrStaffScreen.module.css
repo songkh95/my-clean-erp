@@ -1,0 +1,143 @@
+/* QR 스캔 화면 (/q/[코드]). 모바일 현장 일지와 같은 틀 — DESIGN_SYSTEM.md, 토큰만 사용 */
+
+.page {
+  max-width: 32rem;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: 0 var(--sp-4);
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  line-height: 1.4;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4) 0 var(--sp-3);
+  border-bottom: 1px solid var(--c-line);
+  margin-bottom: var(--sp-4);
+}
+
+.headerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+}
+
+.note {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--c-ink-2);
+}
+
+.warn {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--c-warning);
+}
+
+.card {
+  padding-bottom: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.info {
+  margin: 0 0 var(--sp-3);
+}
+
+.infoRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: var(--sp-1) 0;
+}
+
+.infoLabel {
+  flex-shrink: 0;
+  width: 3rem;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--c-ink-2);
+}
+
+.infoValue {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: var(--fw-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wrap {
+  white-space: pre-line;
+  font-weight: var(--fw-regular);
+}
+
+.muted {
+  color: var(--c-ink-3);
+  font-weight: var(--fw-regular);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+
+.linkBtn {
+  padding: var(--sp-1) 0;
+  border: none;
+  background: none;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.linkDanger {
+  color: var(--c-danger);
+}
+
+/* 하단 고정 버튼: 모바일 화면 예외 (DESIGN_SYSTEM.md 7.1) */
+.saveBar {
+  position: sticky;
+  bottom: 0;
+  margin: var(--sp-4) calc(var(--sp-4) * -1) 0;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+  background: var(--c-bg);
+  border-top: 1px solid var(--c-line);
+}
+
+.saveBtn {
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-6);
+}

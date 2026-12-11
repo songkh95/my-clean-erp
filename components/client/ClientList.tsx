@@ -12,6 +12,7 @@ import MachineAssignModal from './MachineAssignModal'
 import MachineWithdrawModal from './MachineWithdrawModal'
 import InventoryForm from '../inventory/InventoryForm'
 import Button from '@/components/ui/Button' 
+import Badge from '@/components/ui/Badge'
 import styles from './ClientList.module.css'
 import { Client, Inventory } from '@/app/types'
 // ✅ [추가] 서버 액션 임포트
@@ -53,6 +54,9 @@ export default function ClientList() {
   const [searchTerm, setSearchTerm] = useState('')
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set())
   const [issuesOpen, setIssuesOpen] = useState(false)
+  // QR 스티커가 연결된 기계 (docs/QR_STICKER_PLAN.md 3.9)
+  const [qrInventoryIds, setQrInventoryIds] = useState<Set<string>>(new Set())
+  const [qrMissingOnly, setQrMissingOnly] = useState(false)
   
   // 모달 상태
   const [isRegModalOpen, setIsRegModalOpen] = useState(false)
@@ -107,6 +111,11 @@ export default function ClientList() {
           })
         }
         setAssetsMap(map)
+
+        const { data: qrData } = await supabase.from('qr_tags')
+          .select('inventory_id')
+          .eq('status', 'assigned')
+        setQrInventoryIds(new Set((qrData || []).map((t) => t.inventory_id).filter((v): v is string => !!v)))
       }
     }
     setLoading(false)
@@ -206,10 +215,13 @@ export default function ClientList() {
 
   const filteredClients = (() => {
     const q = searchTerm.trim().toLowerCase()
-    if (!q) return sortClientsByHierarchy(clients)
+    const base = qrMissingOnly
+      ? clients.filter((c) => (assetsMap[c.id] || []).some((a) => !qrInventoryIds.has(a.id)))
+      : clients
+    if (!q) return sortClientsByHierarchy(base)
 
     const matched = new Set(
-      clients
+      base
         .filter(
           (c) =>
             c.name.toLowerCase().includes(q) ||
@@ -220,14 +232,14 @@ export default function ClientList() {
     )
 
     // 검색된 본사의 자사, 검색된 자사의 본사도 함께 보이게
-    for (const c of clients) {
+    for (const c of base) {
       if (matched.has(c.id) && c.parent_id) matched.add(c.parent_id)
     }
-    for (const c of clients) {
+    for (const c of base) {
       if (c.parent_id && matched.has(c.parent_id)) matched.add(c.id)
     }
 
-    return sortClientsByHierarchy(clients.filter((c) => matched.has(c.id)))
+    return sortClientsByHierarchy(base.filter((c) => matched.has(c.id)))
   })()
 
   // 표 헤더 클릭 정렬 — 정렬 안 한 기본 상태는 위의 본사/자사 계층 순서를 그대로 씀
@@ -324,6 +336,10 @@ export default function ClientList() {
           value={searchTerm}
           onChange={e => setSearchTerm(e.target.value)}
         />
+        <label className={styles.qrFilter}>
+          <input type="checkbox" checked={qrMissingOnly} onChange={(e) => setQrMissingOnly(e.target.checked)} />
+          QR 미연결 기계 있음
+        </label>
       </div>
 
       <div className={styles.listHeader}>
@@ -381,7 +397,18 @@ export default function ClientList() {
                 {client.phone || client.contact_person || '-'}
               </div>
               <div className={styles.machineCell}>
-                <div className={styles.machineCount}>{assets.length}대</div>
+                <div className={styles.machineCount}>
+                  {assets.length}대
+                  {(() => {
+                    const linked = assets.filter((a) => qrInventoryIds.has(a.id)).length
+                    if (linked === 0) return null
+                    return (
+                      <Badge tone={linked >= assets.length ? 'success' : 'warning'} className={styles.qrBadge}>
+                        QR {linked}/{assets.length}
+                      </Badge>
+                    )
+                  })()}
+                </div>
                 {machineNames ? (
                   <div className={styles.machineNames} title={machineNames}>
                     {machineNames}
@@ -509,6 +536,15 @@ export default function ClientList() {
                           <td className={styles.assetTd}>
                             <div style={{ fontWeight: '600' }}>{asset.model_name}</div>
                             <div style={{ fontSize: '0.75rem', color: 'var(--notion-sub-text)' }}>{asset.serial_number}</div>
+                            {(asset.install_location || asset.ip_address || qrInventoryIds.has(asset.id)) && (
+                              <div className={styles.assetNote}>
+                                {[
+                                  qrInventoryIds.has(asset.id) ? 'QR 연결' : '',
+                                  asset.install_location || '',
+                                  asset.ip_address ? `IP ${asset.ip_address}` : '',
+                                ].filter(Boolean).join(' · ')}
+                              </div>
+                            )}
                           </td>
                           <td className={styles.assetTd}>
                             {asset.billing_date ? `매월 ${asset.billing_date}일` : '-'}

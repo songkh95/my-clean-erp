@@ -1675,6 +1675,17 @@ export type Database = {
     }
     Functions: {
       get_storage_usage: { Args: never; Returns: Json }
+      assign_qr_tag: {
+        Args: {
+          p_code: string
+          p_inventory_id: string
+          p_install_location: string
+          p_ip_address: string
+          p_memo: string
+          p_reason?: string
+        }
+        Returns: Json
+      }
       create_qr_batch: {
         Args: { p_count: number; p_label_format: string }
         Returns: string
