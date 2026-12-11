@@ -191,3 +191,42 @@
   padding: 0;
   border: none;
 }
+
+/* 라벨 출력: 왼쪽 입력, 오른쪽 미리보기 */
+.printGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--c-ink);
+}
+
+.preview {
+  min-width: 0;
+}
+
+.previewHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.previewPaper {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .printGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

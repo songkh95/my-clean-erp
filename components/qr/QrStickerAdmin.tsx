@@ -30,6 +30,7 @@ import {
 import { DEFAULT_QR_LABEL_FORMAT, QR_LABEL_FORMATS, findQrLabelFormat, qrTagUrl } from '@/utils/qrLabelFormats'
 import { DEFAULT_CONSENT_TEXT, DEFAULT_PRIVACY_TEXT } from '@/utils/qrCustomerText'
 import QrManualPanel from './QrManualPanel'
+import QrLabelPage, { PAGE_WIDTH_PX } from './QrLabelPage'
 import styles from './QrStickerAdmin.module.css'
 
 type TabId = 'tags' | 'manuals' | 'settings'
@@ -57,6 +58,9 @@ function fmtMb(bytes: number) {
   return mb < 10 ? mb.toFixed(1) : Math.round(mb).toLocaleString('ko-KR')
 }
 
+/** 라벨 출력 미리보기에 쓰는 예시 번호 (실제 번호는 만들 때 정해진다) */
+const SAMPLE_CODE = 'ABC123'
+
 function openPrint(params: Record<string, string>) {
   const qs = new URLSearchParams(params).toString()
   window.open(`/service/qr-stickers/print?${qs}`, '_blank', 'noopener')
@@ -81,6 +85,11 @@ export default function QrStickerAdmin() {
   const [newCount, setNewCount] = useState('24')
   const [newFormat, setNewFormat] = useState(DEFAULT_QR_LABEL_FORMAT)
   const [creating, setCreating] = useState(false)
+  // 라벨 출력 미리보기
+  const [previewSheet, setPreviewSheet] = useState(true)
+  const [sampleSvg, setSampleSvg] = useState('')
+  const [previewEl, setPreviewEl] = useState<HTMLDivElement | null>(null)
+  const [previewScale, setPreviewScale] = useState(0.3)
 
   const [unassignTarget, setUnassignTarget] = useState<QrTagItem | null>(null)
   const [unassignReason, setUnassignReason] = useState(UNASSIGN_REASONS[0])
@@ -165,6 +174,37 @@ export default function QrStickerAdmin() {
       return next
     })
   }
+
+  useEffect(() => {
+    if (!printOpen || !settings) return
+    let alive = true
+    QRCode.toString(qrTagUrl(settings.baseUrl, SAMPLE_CODE, window.location.origin), {
+      type: 'svg',
+      errorCorrectionLevel: 'M',
+      margin: 1,
+    }).then((svg) => {
+      if (alive) setSampleSvg(svg)
+    })
+    return () => {
+      alive = false
+    }
+  }, [printOpen, settings])
+
+  useEffect(() => {
+    if (!previewEl) return
+    const ro = new ResizeObserver(([entry]) => {
+      // 종이 테두리 2px 만큼 여유를 둔다
+      setPreviewScale(Math.min(1, entry.contentRect.width / (PAGE_WIDTH_PX + 2)))
+    })
+    ro.observe(previewEl)
+    return () => ro.disconnect()
+  }, [previewEl])
+
+  const previewFormat = findQrLabelFormat(newFormat)
+  const previewPerPage = previewFormat.cols * previewFormat.rows
+  const previewCount = Math.min(500, Number(newCount) || 0)
+  const previewPages = Math.max(1, Math.ceil(previewCount / previewPerPage))
+  const previewCells = Array.from({ length: previewPerPage }, (_, i) => (i < previewCount ? SAMPLE_CODE : null))
 
   const handleCreate = async () => {
     const count = Number(newCount)
@@ -410,6 +450,7 @@ export default function QrStickerAdmin() {
         open={printOpen}
         onClose={() => setPrintOpen(false)}
         title="라벨 출력"
+        size="lg"
         footer={
           <>
             <Button variant="danger" onClick={() => setPrintOpen(false)}>
@@ -421,23 +462,53 @@ export default function QrStickerAdmin() {
           </>
         }
       >
-        <Select label="라벨지 규격" value={newFormat} onChange={(e) => setNewFormat(e.target.value)}>
-          {QR_LABEL_FORMATS.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name}
-            </option>
-          ))}
-        </Select>
-        <InputField
-          label="만들 개수"
-          inputMode="numeric"
-          value={newCount}
-          onChange={(e) => setNewCount(e.target.value.replace(/\D/g, ''))}
-          hint={`한 장에 ${findQrLabelFormat(newFormat).cols * findQrLabelFormat(newFormat).rows}칸. 한 번에 최대 500개`}
-        />
-        <p className={styles.note}>
-          새 코드는 거래처와 상관없는 번호입니다. 인쇄 화면에서 위치 보정과 시험 인쇄를 할 수 있습니다.
-        </p>
+        <div className={styles.printGrid}>
+          <div>
+            <Select label="라벨지 규격" value={newFormat} onChange={(e) => setNewFormat(e.target.value)}>
+              {QR_LABEL_FORMATS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </Select>
+            <InputField
+              label="만들 개수"
+              inputMode="numeric"
+              value={newCount}
+              onChange={(e) => setNewCount(e.target.value.replace(/\D/g, ''))}
+              hint={`한 장에 ${previewPerPage}칸. 한 번에 최대 500개`}
+            />
+            <label className={styles.check}>
+              <input type="checkbox" checked={previewSheet} onChange={(e) => setPreviewSheet(e.target.checked)} />
+              라벨지 모양 보기
+            </label>
+            <p className={styles.note}>
+              끄면 종이에 인쇄되는 내용만 보입니다. 라벨지 모양은 미리보기에서만 보이고 인쇄되지 않습니다.
+            </p>
+            <p className={styles.note}>
+              새 코드는 거래처와 상관없는 번호입니다. 인쇄 화면에서 위치 보정과 시험 인쇄를 할 수 있습니다.
+            </p>
+          </div>
+          <div className={styles.preview}>
+            <div className={styles.previewHead}>
+              <span className={styles.subTitle}>미리보기</span>
+              <span className={styles.muted}>
+                첫 장 · 전체 <span className={styles.num}>{previewPages}</span>장
+              </span>
+            </div>
+            <div ref={setPreviewEl} className={styles.previewPaper}>
+              <QrLabelPage
+                format={previewFormat}
+                cells={previewCells}
+                svgFor={() => sampleSvg}
+                settings={settings}
+                sheetView={previewSheet}
+                scale={previewScale}
+              />
+            </div>
+            <p className={styles.note}>번호와 QR은 예시입니다. 실제 번호는 만들 때 정해집니다.</p>
+          </div>
+        </div>
         {batches.length > 0 && (
           <div className={styles.reprint}>
             <h3 className={styles.subTitle}>이전 묶음 다시 인쇄</h3>

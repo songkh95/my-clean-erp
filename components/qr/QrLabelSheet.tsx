@@ -7,14 +7,8 @@ import Button from '@/components/ui/Button'
 import InputField from '@/components/ui/Input'
 import Select from '@/components/ui/Select'
 import { getQrPrintAction, type QrSettings } from '@/app/actions/qrTags'
-import {
-  PAGE_HEIGHT_MM,
-  PAGE_WIDTH_MM,
-  QR_LABEL_FORMATS,
-  centeredMargins,
-  findQrLabelFormat,
-  qrTagUrl,
-} from '@/utils/qrLabelFormats'
+import { QR_LABEL_FORMATS, findQrLabelFormat, qrTagUrl } from '@/utils/qrLabelFormats'
+import QrLabelPage from './QrLabelPage'
 import styles from './QrLabelSheet.module.css'
 
 type Props = {
@@ -40,6 +34,7 @@ export default function QrLabelSheet({ batchId, codes: codesParam, format }: Pro
   const [dx, setDx] = useState('0')
   const [skip, setSkip] = useState('0')
   const [outline, setOutline] = useState(false)
+  const [showText, setShowText] = useState(true)
   const [svgs, setSvgs] = useState<Record<string, string>>({})
   const [origin] = useState(() => (typeof window === 'undefined' ? '' : window.location.origin))
 
@@ -85,8 +80,6 @@ export default function QrLabelSheet({ batchId, codes: codesParam, format }: Pro
   const fmt = findQrLabelFormat(formatId)
   const perPage = fmt.cols * fmt.rows
   const skipN = Math.max(0, Math.min(perPage - 1, Math.floor(Number(skip) || 0)))
-  const margins = centeredMargins(fmt)
-  const compact = fmt.height < 30
 
   // 첫 장의 앞 칸은 비워 둔다 (쓰다 남은 라벨지용)
   const pages = useMemo(() => {
@@ -104,18 +97,6 @@ export default function QrLabelSheet({ batchId, codes: codesParam, format }: Pro
       : /localhost|127\.0\.0\.1/.test(baseUrl)
         ? 'QR 기본 주소가 이 컴퓨터 주소입니다. 고객 폰에서는 열리지 않습니다.'
         : ''
-
-  const sheetVars = {
-    '--page-w': `${PAGE_WIDTH_MM}mm`,
-    '--page-h': `${PAGE_HEIGHT_MM}mm`,
-    '--cols': fmt.cols,
-    '--cell-w': `${fmt.width}mm`,
-    '--cell-h': `${fmt.height}mm`,
-    '--gap-x': `${fmt.gapX}mm`,
-    '--gap-y': `${fmt.gapY}mm`,
-    '--pad-top': `${margins.top + parseOffset(dy)}mm`,
-    '--pad-left': `${margins.left + parseOffset(dx)}mm`,
-  } as React.CSSProperties
 
   return (
     <div className={styles.root}>
@@ -147,9 +128,15 @@ export default function QrLabelSheet({ batchId, codes: codesParam, format }: Pro
             onChange={(e) => setSkip(e.target.value.replace(/\D/g, ''))}
             hint="쓰다 남은 라벨지용"
           />
+        </div>
+        <div className={styles.checks}>
           <label className={styles.check}>
             <input type="checkbox" checked={outline} onChange={(e) => setOutline(e.target.checked)} />
             칸 테두리 표시 (시험 인쇄용)
+          </label>
+          <label className={styles.check}>
+            <input type="checkbox" checked={showText} onChange={(e) => setShowText(e.target.checked)} />
+            글자 표시 (끄면 QR만 인쇄)
           </label>
         </div>
         <p className={styles.note}>
@@ -160,27 +147,19 @@ export default function QrLabelSheet({ batchId, codes: codesParam, format }: Pro
         {loading ? <p className={styles.note}>불러오는 중…</p> : null}
       </div>
 
-      <div className={styles.pages} style={sheetVars}>
+      <div className={styles.pages}>
         {pages.map((cells, pi) => (
-          <div key={pi} className={styles.page}>
-            <div className={styles.grid}>
-              {cells.map((code, ci) => (
-                <div key={ci} className={`${styles.cell} ${outline ? styles.outline : ''} ${compact ? styles.compact : ''}`}>
-                  {code ? (
-                    <>
-                      <div className={styles.qr} dangerouslySetInnerHTML={{ __html: svgs[code] ?? '' }} />
-                      <div className={styles.text}>
-                        {settings?.labelTitle ? <div className={styles.labelTitle}>{settings.labelTitle}</div> : null}
-                        {settings?.labelNote ? <div className={styles.labelNote}>{settings.labelNote}</div> : null}
-                        <div className={styles.labelCode}>{code}</div>
-                        {settings?.labelPhone ? <div className={styles.labelPhone}>{settings.labelPhone}</div> : null}
-                      </div>
-                    </>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </div>
+          <QrLabelPage
+            key={pi}
+            format={fmt}
+            cells={cells}
+            svgFor={(code) => svgs[code] ?? ''}
+            settings={settings}
+            offsetTop={parseOffset(dy)}
+            offsetLeft={parseOffset(dx)}
+            outline={outline}
+            showText={showText}
+          />
         ))}
       </div>
     </div>
