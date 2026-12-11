@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bell, BookOpen, Camera, ChevronLeft, ChevronRight, Minus, Monitor, Package, Phone, Plus, Video, Wrench, X } from 'lucide-react'
+import { Bell, BookOpen, Camera, ChevronDown, ChevronLeft, ChevronRight, Minus, Monitor, Package, Phone, Plus, Video, Wrench, X } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import InputField from '@/components/ui/Input'
 import Modal from '@/components/ui/Modal'
 import { toast } from '@/components/ui/Toast'
-import { getQrProgressAction, submitQrRequestAction, type QrCustomerView, type QrProgressItem } from '@/app/actions/qrCustomer'
+import { getQrProgressAction, submitQrRequestAction, type QrCustomerView, type QrProgressItem, type QrSibling } from '@/app/actions/qrCustomer'
 import QrProgressView from './QrProgressView'
 import { REQUEST_TYPE_LABEL, TONER_OPTIONS, type QrRequestType, type TonerColor } from '@/utils/qrCustomerText'
 import {
@@ -106,7 +106,7 @@ export default function QrCustomerScreen({ view, preview = false }: { view: QrCu
 
   const title =
     mode === 'home' || mode === 'done'
-      ? company.name || '고객 요청'
+      ? (machine?.hasClient ? machine.clientName : company.name) || '고객 요청'
       : mode === 'manual'
         ? '매뉴얼'
         : mode === 'progress'
@@ -147,8 +147,12 @@ export default function QrCustomerScreen({ view, preview = false }: { view: QrCu
           ) : machine ? (
             <section className={base.card}>
               <dl className={base.info}>
-                <Row label="거래처" value={machine.clientName || '-'} />
-                <Row label="기계" value={machine.modelName || '-'} />
+                <MachineRow
+                  key={code}
+                  value={machine.modelName || '-'}
+                  siblings={view.status === 'assigned' ? view.siblings : []}
+                  preview={preview}
+                />
                 {machine.installLocation ? <Row label="위치" value={machine.installLocation} /> : null}
               </dl>
               <p className={styles.small}>기계 정보가 다르면 요청하기 전에 고객센터로 알려 주세요.</p>
@@ -307,6 +311,35 @@ function Row({ label, value }: { label: string; value: string }) {
     <div className={base.infoRow}>
       <dt className={base.infoLabel}>{label}</dt>
       <dd className={base.infoValue}>{value}</dd>
+    </div>
+  )
+}
+
+/** 기계 줄. 같은 거래처에 QR이 붙은 다른 기계가 있으면 아래 화살표로 골라 그 QR 화면으로 간다 */
+function MachineRow({ value, siblings, preview }: { value: string; siblings: QrSibling[]; preview: boolean }) {
+  const [open, setOpen] = useState(false)
+  if (siblings.length === 0) return <Row label="기계" value={value} />
+  return (
+    <div className={base.infoRow}>
+      <dt className={base.infoLabel}>기계</dt>
+      <dd className={base.infoValue}>
+        <button type="button" className={styles.machineToggle} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`${value}, 같은 거래처의 다른 기계 고르기`}>
+          <span>{value}</span>
+          <ChevronDown size="1em" strokeWidth={1.5} aria-hidden className={open ? styles.chevronUp : undefined} />
+        </button>
+        {open && (
+          <ul className={styles.siblings}>
+            {siblings.map((m) => (
+              <li key={m.code}>
+                <Link href={`/q/${m.code}${preview ? '?view=customer' : ''}`} className={styles.sibling}>
+                  <span>{m.modelName || '기계'}</span>
+                  {m.installLocation ? <span className={styles.siblingSub}>{m.installLocation}</span> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </dd>
     </div>
   )
 }

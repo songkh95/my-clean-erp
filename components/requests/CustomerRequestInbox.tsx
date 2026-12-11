@@ -15,7 +15,7 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { toast } from '@/components/ui/Toast'
 import ServiceForm from '@/components/service/ServiceForm'
 import {
-  deleteTestRequestsAction,
+  deleteCustomerRequestsAction,
   getRequestFilesAction,
   linkServiceLogAction,
   listCustomerRequestsAction,
@@ -75,31 +75,48 @@ export default function CustomerRequestInbox() {
 
   const items = useMemo(() => data?.items ?? [], [data])
   const open = items.find((r) => r.id === openId) ?? null
-  const testPicked = items.filter((r) => r.isTest && picked.has(r.id))
+  const pickedItems = items.filter((r) => picked.has(r.id))
+  const allPicked = items.length > 0 && items.every((r) => picked.has(r.id))
 
   const set = <K extends keyof RequestListFilter>(k: K, v: RequestListFilter[K]) => {
     setPicked(new Set())
     setFilter((f) => ({ ...f, [k]: v }))
   }
 
-  const deleteTests = async () => {
-    if (testPicked.length === 0) return
+  const deletePicked = async () => {
+    if (pickedItems.length === 0) return
+    const real = pickedItems.filter((r) => !r.isTest).length
+    const files = pickedItems.reduce((n, r) => n + r.liveFileCount, 0)
     const ok = await confirm({
-      title: `시험 접수 ${testPicked.length}건을 삭제할까요?`,
-      description: '요청과 첨부를 모두 지웁니다. 되돌릴 수 없습니다. 실제 고객 요청은 지워지지 않습니다.',
+      title: `선택한 요청 ${pickedItems.length}건을 삭제할까요?`,
+      description: [
+        real > 0 ? `실제 고객 요청 ${real}건이 포함되어 있습니다.` : '모두 시험 접수입니다.',
+        files > 0 ? `남아 있는 첨부 ${files}개도 함께 지웁니다.` : '',
+        '삭제하면 되돌릴 수 없습니다. 이 요청으로 만든 서비스 일지는 남습니다.',
+      ]
+        .filter(Boolean)
+        .join('\n'),
       confirmLabel: '삭제',
       danger: true,
     })
     if (!ok) return
-    const res = await deleteTestRequestsAction(testPicked.map((r) => r.id))
+    const res = await deleteCustomerRequestsAction(pickedItems.map((r) => r.id))
     if (!res.ok) {
       toast.error(res.message)
       return
     }
-    toast(`시험 접수 ${res.count}건을 삭제했습니다.`)
+    toast(`요청 ${res.count}건을 삭제했습니다.`)
     setPicked(new Set())
     await reload()
   }
+
+  const togglePick = (id: string) =>
+    setPicked((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
 
   const usagePct = data ? Math.round((data.usage.attachmentBytes / (data.usage.capMb * 1024 * 1024)) * 100) : 0
 
@@ -158,14 +175,14 @@ export default function CustomerRequestInbox() {
           </ul>
         ) : null}
 
-        {testPicked.length > 0 && (
+        {pickedItems.length > 0 && (
           <div className={styles.bulkBar}>
             <span className={styles.muted}>
-              시험 접수 <span className={styles.num}>{testPicked.length}</span>건 선택
+              <span className={styles.num}>{pickedItems.length}</span>건 선택
             </span>
-            <Button variant="danger" onClick={deleteTests}>
+            <Button variant="danger" onClick={deletePicked}>
               <Trash2 size="1em" strokeWidth={1.5} aria-hidden />
-              시험 접수 삭제
+              선택 삭제
             </Button>
             <Button variant="ghost" onClick={() => setPicked(new Set())}>
               선택 해제
@@ -183,7 +200,9 @@ export default function CustomerRequestInbox() {
           <Table>
             <thead>
               <tr>
-                {filter.includeTest ? <th className="center" aria-label="선택" /> : null}
+                <th className="center">
+                  <input type="checkbox" aria-label="전체 선택" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(items.map((r) => r.id)))} />
+                </th>
                 <th>접수 일시</th>
                 <th className="center">상태</th>
                 <th>종류</th>
@@ -198,26 +217,10 @@ export default function CustomerRequestInbox() {
             </thead>
             <tbody>
               {items.map((r) => (
-                <tr key={r.id} className={styles.row} onClick={() => setOpenId(r.id)}>
-                  {filter.includeTest ? (
-                    <td className="center" onClick={(e) => e.stopPropagation()}>
-                      {r.isTest ? (
-                        <input
-                          type="checkbox"
-                          aria-label={`${r.requestNo} 선택`}
-                          checked={picked.has(r.id)}
-                          onChange={() =>
-                            setPicked((s) => {
-                              const n = new Set(s)
-                              if (n.has(r.id)) n.delete(r.id)
-                              else n.add(r.id)
-                              return n
-                            })
-                          }
-                        />
-                      ) : null}
-                    </td>
-                  ) : null}
+                <tr key={r.id}>
+                  <td className="center">
+                    <input type="checkbox" aria-label={`${r.requestNo} 선택`} checked={picked.has(r.id)} onChange={() => togglePick(r.id)} />
+                  </td>
                   <td className={styles.nowrap}>
                     <button type="button" className={styles.rowLink} onClick={() => setOpenId(r.id)}>
                       {fmtDateTime(r.createdAt)}
@@ -361,36 +364,37 @@ function RequestDetail({
         size="lg"
         title={`${typeLabel(item.type)} · ${item.requestNo}`}
         footer={
-          <>
-            <Button variant="secondary" onClick={onClose}>
-              닫기
-            </Button>
-            <Button variant="primary" onClick={save} disabled={!dirty || saving}>
-              {saving ? '저장 중…' : '저장'}
-            </Button>
-          </>
+          <div className={styles.foot}>
+            <div className={styles.footStatus}>
+              <span className={styles.badges}>
+                <Badge tone={STAFF_STATUS[item.status].tone}>{STAFF_STATUS[item.status].label}</Badge>
+                {item.isTest ? <Badge tone="neutral">시험 접수</Badge> : null}
+                {item.duplicate ? <Badge tone="warning">중복 가능</Badge> : null}
+              </span>
+              <Select label="상태" value={item.status} onChange={(e) => changeStatus(e.target.value as RequestStatus)}>
+                {(Object.keys(STAFF_STATUS) as RequestStatus[]).map((s) => (
+                  <option key={s} value={s}>
+                    {STAFF_STATUS[s].label}
+                  </option>
+                ))}
+              </Select>
+              {item.status === 'received' ? (
+                <Button variant="secondary" onClick={() => changeStatus('confirmed')}>
+                  확인함으로 변경
+                </Button>
+              ) : null}
+            </div>
+            <div className={styles.footActions}>
+              <Button variant="secondary" onClick={onClose}>
+                닫기
+              </Button>
+              <Button variant="primary" onClick={save} disabled={!dirty || saving}>
+                {saving ? '저장 중…' : '저장'}
+              </Button>
+            </div>
+          </div>
         }
       >
-        <div className={styles.statusBar}>
-          <span className={styles.badges}>
-            <Badge tone={STAFF_STATUS[item.status].tone}>{STAFF_STATUS[item.status].label}</Badge>
-            {item.isTest ? <Badge tone="neutral">시험 접수</Badge> : null}
-            {item.duplicate ? <Badge tone="warning">중복 가능</Badge> : null}
-          </span>
-          {item.status === 'received' ? (
-            <Button variant="primary" onClick={() => changeStatus('confirmed')}>
-              확인함으로 변경
-            </Button>
-          ) : null}
-          <Select label="상태" value={item.status} onChange={(e) => changeStatus(e.target.value as RequestStatus)}>
-            {(Object.keys(STAFF_STATUS) as RequestStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {STAFF_STATUS[s].label}
-              </option>
-            ))}
-          </Select>
-        </div>
-
         <dl className={styles.info}>
           <Info label="접수">{fmtDateTime(item.createdAt)}</Info>
           <Info label="거래처">{item.clientName || '미등록'}</Info>

@@ -11,6 +11,8 @@ import { DEFAULT_CONSENT_TEXT, DEFAULT_PRIVACY_TEXT, type QrRequestType, type To
  */
 
 export type QrCompany = { name: string; phone: string; hours: string; consent: string; privacy: string }
+/** 같은 거래처에 QR이 연결된 다른 기계 (모델·위치만) */
+export type QrSibling = { code: string; modelName: string; installLocation: string }
 export type QrManual = { id: string; title: string; url: string | null; body: string | null }
 
 export type QrCustomerView =
@@ -21,6 +23,7 @@ export type QrCustomerView =
       code: string
       company: QrCompany
       machine: { clientName: string; modelName: string; installLocation: string; hasClient: boolean }
+      siblings: QrSibling[]
       manuals: QrManual[]
     }
 
@@ -47,6 +50,7 @@ export async function getQrCustomerAction(rawCode: string): Promise<QrCustomerVi
   if (r.status !== 'assigned') return { status: 'unknown' }
   const m = (r.machine ?? {}) as Record<string, unknown>
   const manuals = Array.isArray(r.manuals) ? (r.manuals as Record<string, unknown>[]) : []
+  const siblings = Array.isArray(r.siblings) ? (r.siblings as Record<string, unknown>[]) : []
   return {
     status: 'assigned',
     code,
@@ -57,6 +61,9 @@ export async function getQrCustomerAction(rawCode: string): Promise<QrCustomerVi
       installLocation: str(m.install_location),
       hasClient: m.has_client === true,
     },
+    siblings: siblings
+      .map((x) => ({ code: str(x.code), modelName: str(x.model_name), installLocation: str(x.install_location) }))
+      .filter((x) => CODE_RE.test(x.code)),
     manuals: manuals.map((x) => ({
       id: str(x.id),
       title: str(x.title),

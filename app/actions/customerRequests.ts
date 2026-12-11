@@ -379,22 +379,23 @@ export async function deleteRequestFilesAction(fileIds: string[]): Promise<{ ok:
 }
 
 /** 시험 접수만 통째로 지운다 (첨부 파일 먼저) */
-export async function deleteTestRequestsAction(ids: string[]): Promise<{ ok: true; count: number } | Fail> {
+/** 고른 요청을 첨부까지 지운다 (실제 요청 포함). 연결된 서비스 일지는 남는다 */
+export async function deleteCustomerRequestsAction(ids: string[]): Promise<{ ok: true; count: number } | Fail> {
   const ctx = await getOrgContext()
   if ('error' in ctx) return { ok: false, message: ctx.error ?? '오류' }
   if (ids.length === 0) return { ok: true, count: 0 }
-  const { data: tests, error } = await ctx.supabase.from('customer_requests').select('id').in('id', ids).eq('organization_id', ctx.orgId).eq('is_test', true)
+  const { data: rows, error } = await ctx.supabase.from('customer_requests').select('id').in('id', ids).eq('organization_id', ctx.orgId)
   if (error) return { ok: false, message: error.message }
-  const testIds = (tests ?? []).map((t) => t.id)
-  if (testIds.length === 0) return { ok: true, count: 0 }
-  const { data: files } = await ctx.supabase.from('customer_request_files').select('storage_path').in('request_id', testIds).is('deleted_at', null)
+  const targetIds = (rows ?? []).map((t) => t.id)
+  if (targetIds.length === 0) return { ok: true, count: 0 }
+  const { data: files } = await ctx.supabase.from('customer_request_files').select('storage_path').in('request_id', targetIds).is('deleted_at', null)
   if (files?.length) {
     const { error: rmErr } = await ctx.supabase.storage.from(BUCKET).remove(files.map((f) => f.storage_path))
     if (rmErr) return { ok: false, message: `첨부를 지우지 못했습니다. ${rmErr.message}` }
   }
-  const { error: delErr } = await ctx.supabase.from('customer_requests').delete().in('id', testIds)
+  const { error: delErr } = await ctx.supabase.from('customer_requests').delete().in('id', targetIds).eq('organization_id', ctx.orgId)
   if (delErr) return { ok: false, message: delErr.message }
-  return { ok: true, count: testIds.length }
+  return { ok: true, count: targetIds.length }
 }
 
 /** 요청에서 만든 서비스 일지를 서로 잇는다 */

@@ -45,10 +45,6 @@
   white-space: nowrap;
 }
 
-.row {
-  cursor: pointer;
-}
-
 .rowLink {
   padding: 0;
   border: none;
@@ -73,20 +69,30 @@
   white-space: nowrap;
 }
 
-/* 상세 창 */
-.statusBar {
+/* 상세 창 아래 줄: 왼쪽 상태, 오른쪽 닫기·저장 */
+.foot {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.footStatus {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: var(--sp-3);
-  padding-bottom: var(--sp-3);
-  margin-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--c-line);
+  gap: var(--sp-2);
 }
 
-.statusBar > .badges {
+.footStatus > .badges {
   align-self: center;
-  margin-right: auto;
+}
+
+.footActions {
+  display: flex;
+  gap: var(--sp-2);
 }
 
 .info {

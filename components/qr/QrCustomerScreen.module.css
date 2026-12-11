@@ -449,3 +449,43 @@ a.manualTitle {
   margin: var(--sp-1) 0 0;
   white-space: pre-line;
 }
+
+/* 기계 줄: 같은 거래처의 다른 기계 고르기 */
+.machineToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chevronUp {
+  transform: rotate(180deg);
+}
+
+.siblings {
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--c-line);
+}
+
+.sibling {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--c-line);
+  color: var(--c-accent);
+  font-weight: var(--fw-regular);
+  text-decoration: none;
+}
+
+.siblingSub {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-2);
+}
