@@ -16,6 +16,7 @@ import {
   cycleMonths,
   parseNum,
   perPageCons,
+  suggestFees,
   unitsPerMonth,
   verdictOf,
   withCommas,
@@ -119,6 +120,11 @@ export default function CostingCalculator() {
   const r = useMemo(() => calcCosting(v, parts), [v, parts])
   const verdict = verdictOf(r)
   const n = r.inputs
+
+  const suggestions = useMemo(() => suggestFees(r), [r])
+  const recommended = suggestions.find((s) => s.key === 'recommend')
+  // 렌탈료를 비우면 적자로 판정하지 않고 추천을 안내한다. 기본매수 없이 장당 요금만 받는 계약은 0원도 정상이다
+  const feeBlank = v.fee === 0 && (v.basicBw > 0 || v.basicCol > 0 || r.extraAmount === 0)
 
   const set = (key: NumKey) => (value: number) =>
     setV((prev) => {
@@ -331,7 +337,12 @@ export default function CostingCalculator() {
               <h2 className={styles.sectionTitle}>계약 · 요금제</h2>
             </div>
             <div className={styles.grid2}>
-              <NumInput label="기본 렌탈료 (원/월)" value={v.fee} onChange={set('fee')} />
+              <NumInput
+                label="기본 렌탈료 (원/월)"
+                value={v.fee}
+                onChange={set('fee')}
+                placeholder={recommended ? `추천 ${withCommas(recommended.fee)}` : undefined}
+              />
               <NumInput label="계약기간 (개월)" value={v.months} onChange={set('months')} />
               <NumInput label="기본매수 흑백" value={v.basicBw} onChange={set('basicBw')} />
               <NumInput label="추가단가 흑백 (원/장)" value={v.priceBw} onChange={set('priceBw')} />
@@ -515,6 +526,17 @@ export default function CostingCalculator() {
               </span>
             </div>
 
+            {feeBlank ? (
+              <div>
+                <div className={styles.verdictTitle}>렌탈료를 넣으면 판정합니다</div>
+                <p className={styles.verdictWhy}>
+                  {recommended
+                    ? `추천 렌탈료는 월 ${won(recommended.fee)}입니다. 아래 추천 렌탈료에서 골라 적용할 수 있습니다.`
+                    : '매입가나 소모품 단가를 넣으면 추천 렌탈료를 알려 드립니다.'}
+                </p>
+              </div>
+            ) : (
+            <>
             <div className={styles.kpis}>
               <div className={styles.kpi}>
                 <div className={styles.kpiLabel}>월 렌탈료</div>
@@ -578,6 +600,8 @@ export default function CostingCalculator() {
                 {pct(r.profit, r.revenue)}).
               </p>
             </div>
+            </>
+            )}
           </section>
 
           <section className={styles.section}>
@@ -817,6 +841,64 @@ export default function CostingCalculator() {
                 </tr>
               </tbody>
             </Table>
+            )}
+          </section>
+
+          <section className={styles.section}>
+            <div className={styles.sectionHead}>
+              <h2 className={styles.sectionTitle}>추천 렌탈료</h2>
+              <span className={styles.sectionNote}>1,000원 단위로 올림</span>
+            </div>
+            {suggestions.length === 0 ? (
+              <p className={styles.note}>매입가나 소모품 단가를 넣으면 추천 렌탈료를 알려 드립니다.</p>
+            ) : (
+              <>
+                <Table>
+                  <thead>
+                    <tr>
+                      <th>구분</th>
+                      <th className="num">목표 순이익률</th>
+                      <th className="num">월 순이익</th>
+                      <th className="num">렌탈료</th>
+                      <th aria-label="적용" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {suggestions.map((s) => (
+                      <tr key={s.key} className={s.key === 'recommend' ? styles.recommendRow : undefined}>
+                        <td>{s.label}</td>
+                        <td className="num">{Math.round(s.margin * 100)}%</td>
+                        <td className="num">{won(s.profit)}</td>
+                        <td className="num">{won(s.fee)}</td>
+                        <td>
+                          <div className={styles.rowActions}>
+                            <Button
+                              variant="secondary"
+                              onClick={() => set('fee')(s.fee)}
+                              disabled={v.fee === s.fee}
+                              aria-label={`${s.label} 렌탈료 ${won(s.fee)} 적용`}
+                            >
+                              {v.fee === s.fee ? '적용됨' : '적용'}
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+                <p className={styles.note}>
+                  기계 감가, 소모품비, 월 고정비에 목표 순이익을 더한 금액입니다. 기본매수만 쓸 때와 예상 매수만큼 쓸 때 중
+                  높은 쪽으로 잡았습니다. 주변 시세는 반영하지 않습니다.
+                </p>
+                {r.fixed === 0 ? (
+                  <p className={styles.note}>
+                    월 고정비가 0원으로 계산됐습니다. 방문비가 든다면 월 고정비를 펼쳐 넣으세요. 추천 금액이 올라갑니다.
+                  </p>
+                ) : null}
+                {r.depreciation === 0 ? (
+                  <p className={styles.note}>매입가가 0원이라 기계값이 빠진 금액입니다.</p>
+                ) : null}
+              </>
             )}
           </section>
         </div>
