@@ -252,6 +252,44 @@ export function calcCosting(raw: CostInputs, parts: CostPart[]): CostResult {
   }
 }
 
+/** 추천 렌탈료 단계. 최소 20%는 판정(verdictOf)이 '좋음'이 되는 기준과 같다 */
+export const FEE_TARGETS = [
+  { key: 'min', label: '최소', margin: 0.2 },
+  { key: 'recommend', label: '추천', margin: 0.3 },
+  { key: 'roomy', label: '여유', margin: 0.4 },
+] as const
+
+/** 추천 렌탈료는 이 단위로 올린다 (원) */
+const FEE_UNIT = 1000
+
+export type FeeSuggestion = {
+  key: (typeof FEE_TARGETS)[number]['key']
+  label: string
+  margin: number
+  fee: number
+  /** 이 렌탈료일 때 월 순이익. 기본매수만 쓸 때와 예상만큼 쓸 때 중 적은 쪽 */
+  profit: number
+}
+
+/**
+ * 목표 순이익률을 남기려면 기본 렌탈료를 얼마로 해야 하는지 (원가 ÷ (1 − 이익률)).
+ * 기본매수만 쓸 때와 예상 매수만큼 쓸 때(초과금 포함)를 각각 보고 높은 쪽을 고른다.
+ * 지금 적어 둔 렌탈료(fee)는 결과에 영향을 주지 않는다. 원가가 없으면 빈 목록.
+ */
+export function suggestFees(r: CostResult): FeeSuggestion[] {
+  const basicCost = r.limits.feeMin
+  const expectedCost = r.depreciation + r.fixed + r.consumable
+  if (basicCost <= 0 && expectedCost <= 0) return []
+
+  return FEE_TARGETS.map(({ key, label, margin }) => {
+    const need = Math.max(0, basicCost / (1 - margin), expectedCost / (1 - margin) - r.extraAmount)
+    // 소수 오차로 한 단위 더 올라가지 않게 원 단위로 먼저 맞춘다
+    const fee = Math.ceil(Math.round(need) / FEE_UNIT) * FEE_UNIT
+    const profit = Math.min(fee - basicCost, fee + r.extraAmount - expectedCost)
+    return { key, label, margin, fee, profit }
+  })
+}
+
 export type Verdict = {
   tone: 'good' | 'warn' | 'bad'
   title: string
